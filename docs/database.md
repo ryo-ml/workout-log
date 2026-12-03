@@ -40,20 +40,25 @@ erDiagram
 ### sets
 | column | type | constraints | description |
 |---|---|---|---|
-| session_id | int | PK, FK, NOT NULL | |
+| session_id | int | PK, NOT NULL, FK → sessions.id (ON DELETE CASCADE) | |
 | position | int | PK, NOT NULL, > 0 | |
-| exercise_id | int | FK, NOT NULL | |
+| exercise_id | int | NOT NULL, FK → exercises.id (ON DELETE RESTRICT) | |
 | weight | float | NOT NULL, >= 0 | kg |
 | reps | int | NOT NULL, > 0 | |
-| created_at | datetime | NOT NULL | UTC |
+| created_at | datetime | NOT NULL, DEFAULT now | UTC, `YYYY-MM-DDTHH:MM:SSZ` |
 
 ### sessions
 | column | type | constraints | description |
 |---|---|---|---|
 | id | int | PK | |
-| day | date | NOT NULL | JST |
+| day | date | NOT NULL, valid date | JST, `YYYY-MM-DD` |
 | notes | string | | |
 | category | string | NOT NULL, push \| pull \| legs | |
+
+## Indexes
+| table | columns | purpose |
+|---|---|---|
+| sets | exercise_id | Per-exercise history queries; avoids a full scan on `ON DELETE RESTRICT` checks |
 
 ## Design Principles
 - `exercises.category` describes a category for each exercise, while `sessions.category` describes a category for a session. A session can contain exercises from multiple categories.
