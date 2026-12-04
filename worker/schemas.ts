@@ -46,4 +46,5 @@ export const updateSetSchema = createSetSchema
     .extend({
         position: z.number().int().positive(),
     })
-    .partial();
+    .partial()
+    .refine(hasAnyField, { error: "at least one field is required" });
