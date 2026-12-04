@@ -13,8 +13,9 @@ erDiagram
     }
 
     sets {
-        int session_id PK, FK
-        int position PK
+        int id PK
+        int session_id FK, UK
+        int position UK
         int exercise_id FK
         float weight
         int reps
@@ -40,8 +41,9 @@ erDiagram
 ### sets
 | column | type | constraints | description |
 |---|---|---|---|
-| session_id | int | PK, NOT NULL, FK → sessions.id (ON DELETE CASCADE) | |
-| position | int | PK, NOT NULL, > 0 | |
+| id | int | PK | |
+| session_id | int | NOT NULL, FK → sessions.id (ON DELETE CASCADE), UNIQUE (session_id, position) | |
+| position | int | NOT NULL, UNIQUE (session_id, position), > 0 | Order within the session |
 | exercise_id | int | NOT NULL, FK → exercises.id (ON DELETE RESTRICT) | |
 | weight | float | NOT NULL, >= 0 | kg |
 | reps | int | NOT NULL, > 0 | |
@@ -58,9 +60,11 @@ erDiagram
 ## Indexes
 | table | columns | purpose |
 |---|---|---|
+| sets | session_id, position | Created implicitly by the UNIQUE constraint; serves per-session queries and `ON DELETE CASCADE` |
 | sets | exercise_id | Per-exercise history queries; avoids a full scan on `ON DELETE RESTRICT` checks |
 
 ## Design Principles
 - `exercises.category` describes a category for each exercise, while `sessions.category` describes a category for a session. A session can contain exercises from multiple categories.
 - `sets.position` enables alternating exercises. The set number for each exercise is computed from it.
+- `sets.id` identifies a set, and `sets.position` only represents its order, so a set keeps its id when it is moved. Moving a set shifts the other sets' positions in two steps (park them at a large offset, then move them back) to avoid UNIQUE conflicts during the UPDATE.
 - `sets.weight` is 0 for bodyweight exercises. (It might be better to have an `is_bodyweight` column or another column.)

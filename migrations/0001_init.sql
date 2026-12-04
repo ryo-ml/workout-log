@@ -13,13 +13,14 @@ CREATE TABLE sessions (
 );
 
 CREATE TABLE sets (
+    id INTEGER PRIMARY KEY,
     session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     position INTEGER NOT NULL CHECK(position > 0),
     exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE RESTRICT,
     weight REAL NOT NULL CHECK(weight >= 0),
     reps INTEGER NOT NULL CHECK(reps > 0),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    PRIMARY KEY(session_id, position)
+    UNIQUE(session_id, position)
 );
 
 CREATE INDEX idx_sets_exercise_id ON sets(exercise_id);

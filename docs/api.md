@@ -15,5 +15,5 @@
 | DELETE | /api/sessions/:id | Delete the specified session |
 | GET | /api/sessions/:id/sets | Get all sets in the specified session |
 | POST | /api/sessions/:id/sets | Add a new set |
-| PATCH | /api/sessions/:id/sets/:position | Modify the specified set |
-| DELETE | /api/sessions/:id/sets/:position | Delete the specified set |
+| PATCH | /api/sets/:id | Modify the specified set (including its position) |
+| DELETE | /api/sets/:id | Delete the specified set |
