@@ -1,19 +1,56 @@
 import { env } from "cloudflare:workers";
 import type { z } from "zod";
-import type { createExerciseSchema } from "../worker/schemas.ts";
+import app from "../worker/index.ts";
+import type { createExerciseSchema, createSessionSchema } from "../worker/schemas.ts";
+
+/** Sends a request with a JSON body to the app, using the test bindings. */
+export function sendJson(method: string, path: string, body: unknown) {
+    return app.request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+    }, env);
+}
 
 type ExerciseInput = z.infer<typeof createExerciseSchema>;
 type Exercise = ExerciseInput & { id: number };
 
-// Inserts an exercise directly into the test DB, bypassing the API.
-// Fields left out fall back to defaults, so a test only states the values it cares about.
-export async function insertExercise(data: Partial<ExerciseInput> = {}): Promise<Exercise> {
+/**
+ * Inserts an exercise directly into the test DB, bypassing the API and its validation.
+ * Defaults: name "Squat", category "legs".
+ */
+export async function insertExercise({
+    name = "Squat",
+    category = "legs",
+}: Partial<ExerciseInput> = {}): Promise<Exercise> {
     const row = await env.DB
         .prepare("INSERT INTO exercises (name, category) VALUES (?, ?) RETURNING *")
-        .bind(data.name ?? "Squat", data.category ?? "legs")
+        .bind(name, category)
         .first<Exercise>();
     if (!row) {
         throw new Error("insertExercise: INSERT returned no row");
+    }
+    return row;
+}
+
+type SessionInput = z.infer<typeof createSessionSchema>;
+type Session = Required<SessionInput> & { id: number };
+
+/**
+ * Inserts a session directly into the test DB, bypassing the API and its validation.
+ * Defaults: day "2026-12-01", notes null, category "push".
+ */
+export async function insertSession({
+    day = "2026-12-01",
+    notes = null,
+    category = "push",
+}: Partial<SessionInput> = {}): Promise<Session> {
+    const row = await env.DB
+        .prepare("INSERT INTO sessions (day, notes, category) VALUES (?, ?, ?) RETURNING *")
+        .bind(day, notes, category)
+        .first<Session>();
+    if (!row) {
+        throw new Error("insertSession: INSERT returned no row");
     }
     return row;
 }

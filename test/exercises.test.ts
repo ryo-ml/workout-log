@@ -1,15 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertExercise } from "./helpers.ts";
-
-function sendJson(method: string, path: string, body: unknown) {
-    return app.request(path, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-    }, env);
-}
+import { insertExercise, sendJson } from "./helpers.ts";
 
 describe("GET /api/exercises", () => {
     it("returns an empty array when there are no exercises", async () => {
