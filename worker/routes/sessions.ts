@@ -52,7 +52,7 @@ router.patch(
             return c.json({ error: "session not found" }, 404);
         }
         return c.json(row);
-    }
+    },
 );
 
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {

@@ -28,12 +28,12 @@ router.patch(
         const { id } = c.req.valid("param");
         const { name, category } = c.req.valid("json");
         const row = await c.env.DB
-            .prepare(
-                `UPDATE exercises
-                 SET name = COALESCE(?, name), category = COALESCE(?, category)
-                 WHERE id = ?
-                 RETURNING *`,
-            )
+            .prepare(`
+                UPDATE exercises
+                SET name = COALESCE(?, name), category = COALESCE(?, category)
+                WHERE id = ?
+                RETURNING *
+            `)
             .bind(name ?? null, category ?? null, id)
             .first();
         if (!row) {
