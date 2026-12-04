@@ -36,3 +36,14 @@ export const updateSessionSchema = createSessionSchema
     .refine(hasAnyField, { error: "at least one field is required" });
 
 // sets
+export const createSetSchema = z.object({
+    exercise_id: z.number().int().positive(),
+    weight: z.number().min(0),
+    reps: z.number().int().positive(),
+});
+
+export const updateSetSchema = createSetSchema
+    .extend({
+        position: z.number().int().positive(),
+    })
+    .partial();
