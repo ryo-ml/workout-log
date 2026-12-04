@@ -142,3 +142,81 @@ describe("DELETE /api/exercises/:id", () => {
         expect(res.status).toBe(400);
     });
 });
+
+describe("GET /api/exercises/:id/sets", () => {
+    it("returns the sets of the exercise with the day of their session", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ day: "2026-12-04" });
+        const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual([{ ...set, day: "2026-12-04" }]);
+    });
+
+    it("returns the newest day first and keeps position order within a session", async () => {
+        const exercise = await insertExercise();
+        const older = await insertSession({ day: "2026-12-01" });
+        const newer = await insertSession({ day: "2026-12-03" });
+        // Inserted last but with a day in between, so id order alone would put it first.
+        const middle = await insertSession({ day: "2026-12-02" });
+        const olderSet = await insertSet({ session_id: older.id, exercise_id: exercise.id });
+        const middleSet = await insertSet({ session_id: middle.id, exercise_id: exercise.id });
+        // Inserted in reverse order, so id order alone would give the wrong result.
+        const newerSecond = await insertSet({ session_id: newer.id, exercise_id: exercise.id, position: 2 });
+        const newerFirst = await insertSet({ session_id: newer.id, exercise_id: exercise.id, position: 1 });
+
+        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+
+        const sets = (await res.json()) as { id: number }[];
+        expect(sets.map((s) => s.id)).toEqual([newerFirst.id, newerSecond.id, middleSet.id, olderSet.id]);
+    });
+
+    it("returns the later-created session first when sessions share a day", async () => {
+        const exercise = await insertExercise();
+        const morning = await insertSession({ day: "2026-12-04" });
+        const evening = await insertSession({ day: "2026-12-04" });
+        const morningSet = await insertSet({ session_id: morning.id, exercise_id: exercise.id });
+        const eveningSet = await insertSet({ session_id: evening.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+
+        const sets = (await res.json()) as { id: number }[];
+        expect(sets.map((s) => s.id)).toEqual([eveningSet.id, morningSet.id]);
+    });
+
+    it("does not return the sets of other exercises", async () => {
+        const squat = await insertExercise({ name: "Squat" });
+        const bench = await insertExercise({ name: "Bench Press", category: "push" });
+        const session = await insertSession();
+        const squatSet = await insertSet({ session_id: session.id, exercise_id: squat.id });
+        await insertSet({ session_id: session.id, exercise_id: bench.id });
+
+        const res = await app.request(`/api/exercises/${squat.id}/sets`, {}, env);
+
+        const sets = (await res.json()) as { id: number }[];
+        expect(sets.map((s) => s.id)).toEqual([squatSet.id]);
+    });
+
+    it("returns an empty array when the exercise has no sets", async () => {
+        const exercise = await insertExercise();
+
+        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual([]);
+    });
+
+    it("returns 404 when the exercise does not exist", async () => {
+        const res = await app.request("/api/exercises/9999/sets", {}, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the id is not a number", async () => {
+        const res = await app.request("/api/exercises/abc/sets", {}, env);
+
+        expect(res.status).toBe(400);
+    });
+});
