@@ -243,3 +243,177 @@ describe("DELETE /api/sessions/:id", () => {
         expect(res.status).toBe(400);
     });
 });
+
+describe("GET /api/sessions/:id/sets", () => {
+    it("returns the sets of the session ordered by position", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        const first = await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 2 });
+        const second = await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 1 });
+
+        const res = await app.request(`/api/sessions/${session.id}/sets`, {}, env);
+
+        expect(res.status).toBe(200);
+        // Inserted in reverse order, so id order alone would give the wrong result.
+        expect(await res.json()).toEqual([second, first]);
+    });
+
+    it("does not return the sets of other sessions", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        const other = await insertSession();
+        const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+        await insertSet({ session_id: other.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/sessions/${session.id}/sets`, {}, env);
+
+        expect(await res.json()).toEqual([set]);
+    });
+
+    it("returns an empty array when the session has no sets", async () => {
+        const session = await insertSession();
+
+        const res = await app.request(`/api/sessions/${session.id}/sets`, {}, env);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual([]);
+    });
+
+    it("returns 404 when the session does not exist", async () => {
+        const res = await app.request("/api/sessions/9999/sets", {}, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the id is not a number", async () => {
+        const res = await app.request("/api/sessions/abc/sets", {}, env);
+
+        expect(res.status).toBe(400);
+    });
+});
+
+describe("POST /api/sessions/:id/sets", () => {
+    it("creates a set and returns 201", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 62.5,
+            reps: 8,
+        });
+
+        expect(res.status).toBe(201);
+        expect(await res.json()).toMatchObject({
+            session_id: session.id,
+            position: 1,
+            exercise_id: exercise.id,
+            weight: 62.5,
+            reps: 8,
+        });
+    });
+
+    it("saves the set to the database", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+        });
+        const created = await res.json();
+
+        const row = await env.DB
+            .prepare("SELECT * FROM sets WHERE id = ?")
+            .bind((created as { id: number }).id)
+            .first();
+        expect(row).toEqual(created);
+    });
+
+    it("appends the set after the last one", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        await insertSet({ session_id: session.id, exercise_id: exercise.id });
+        await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+        });
+
+        expect(await res.json()).toMatchObject({ position: 3 });
+    });
+
+    it("numbers positions per session", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        const other = await insertSession();
+        await insertSet({ session_id: other.id, exercise_id: exercise.id });
+        await insertSet({ session_id: other.id, exercise_id: exercise.id });
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+        });
+
+        expect(await res.json()).toMatchObject({ position: 1 });
+    });
+
+    it("ignores a position sent by the client", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+            position: 5,
+        });
+
+        expect(res.status).toBe(201);
+        expect(await res.json()).toMatchObject({ position: 1 });
+    });
+
+    it("returns 404 when the session does not exist", async () => {
+        const exercise = await insertExercise();
+
+        const res = await sendJson("POST", "/api/sessions/9999/sets", {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+        });
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the exercise does not exist", async () => {
+        const session = await insertSession();
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: 9999,
+            weight: 60,
+            reps: 10,
+        });
+
+        expect(res.status).toBe(400);
+    });
+
+    it.each([
+        ["exercise_id is missing", { weight: 60, reps: 10 }],
+        ["weight is missing", { exercise_id: 1, reps: 10 }],
+        ["reps is missing", { exercise_id: 1, weight: 60 }],
+        ["weight is negative", { exercise_id: 1, weight: -1, reps: 10 }],
+        ["weight is a string", { exercise_id: 1, weight: "60", reps: 10 }],
+        ["reps is 0", { exercise_id: 1, weight: 60, reps: 0 }],
+        ["reps is not an integer", { exercise_id: 1, weight: 60, reps: 1.5 }],
+    ])("returns 400 when %s", async (_label, body) => {
+        const session = await insertSession();
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, body);
+
+        expect(res.status).toBe(400);
+    });
+});
