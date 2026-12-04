@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertSession, sendJson } from "./helpers.ts";
+import { insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 describe("GET /api/sessions", () => {
     it("returns an empty array when there are no sessions", async () => {
@@ -110,18 +110,136 @@ describe("POST /api/sessions", () => {
 });
 
 describe("GET /api/sessions/:id", () => {
-    it.todo("returns the session");
-    it.todo("returns 404 when the session does not exist");
+    it("returns the session", async () => {
+        const session = await insertSession({ day: "2026-12-04", notes: "heavy day", category: "legs" });
+
+        const res = await app.request(`/api/sessions/${session.id}`, {}, env);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(session);
+    });
+
+    it("returns 404 when the session does not exist", async () => {
+        const res = await app.request("/api/sessions/9999", {}, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the id is not a number", async () => {
+        const res = await app.request("/api/sessions/abc", {}, env);
+
+        expect(res.status).toBe(400);
+    });
 });
 
 describe("PATCH /api/sessions/:id", () => {
-    it.todo("updates only the fields sent");
-    it.todo("keeps notes when notes are not sent");
-    it.todo("clears notes when notes are null or an empty string");
-    it.todo("returns 404 when the session does not exist");
+    it("updates only the fields sent", async () => {
+        const session = await insertSession({ day: "2026-12-01", notes: "heavy day", category: "push" });
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { day: "2026-12-02" });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ ...session, day: "2026-12-02" });
+    });
+
+    it("keeps notes when notes are not sent", async () => {
+        const session = await insertSession({ notes: "heavy day", category: "push" });
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { category: "pull" });
+
+        expect(await res.json()).toMatchObject({ notes: "heavy day", category: "pull" });
+    });
+
+    it("updates notes", async () => {
+        const session = await insertSession({ notes: "heavy day" });
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { notes: "light day" });
+
+        expect(await res.json()).toMatchObject({ notes: "light day" });
+    });
+
+    it.each([
+        ["null", null],
+        ["an empty string", ""],
+    ])("clears notes when notes are %s", async (_label, notes) => {
+        const session = await insertSession({ notes: "heavy day" });
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { notes });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({ notes: null });
+    });
+
+    it("saves the change to the database", async () => {
+        const session = await insertSession({ notes: "heavy day" });
+
+        await sendJson("PATCH", `/api/sessions/${session.id}`, { notes: null });
+
+        const row = await env.DB
+            .prepare("SELECT notes FROM sessions WHERE id = ?")
+            .bind(session.id)
+            .first<{ notes: string | null }>();
+        expect(row?.notes).toBeNull();
+    });
+
+    it("returns 404 when the session does not exist", async () => {
+        const res = await sendJson("PATCH", "/api/sessions/9999", { notes: "heavy day" });
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the body is empty", async () => {
+        const session = await insertSession();
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, {});
+
+        expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when day is a date that does not exist", async () => {
+        const session = await insertSession();
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { day: "2026-02-30" });
+
+        expect(res.status).toBe(400);
+    });
 });
 
 describe("DELETE /api/sessions/:id", () => {
-    it.todo("deletes the session and its sets");
-    it.todo("returns 404 when the session does not exist");
+    it("deletes the session and returns 204", async () => {
+        const session = await insertSession();
+
+        const res = await app.request(`/api/sessions/${session.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(204);
+        expect(await res.text()).toBe("");
+        const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(session.id).first();
+        expect(row).toBeNull();
+    });
+
+    it("deletes the sets of the session and keeps the sets of other sessions", async () => {
+        const exercise = await insertExercise();
+        const target = await insertSession();
+        const other = await insertSession();
+        await insertSet({ session_id: target.id, exercise_id: exercise.id });
+        await insertSet({ session_id: target.id, exercise_id: exercise.id });
+        const otherSet = await insertSet({ session_id: other.id, exercise_id: exercise.id });
+
+        await app.request(`/api/sessions/${target.id}`, { method: "DELETE" }, env);
+
+        const { results } = await env.DB.prepare("SELECT id FROM sets").all<{ id: number }>();
+        expect(results.map((s) => s.id)).toEqual([otherSet.id]);
+    });
+
+    it("returns 404 when the session does not exist", async () => {
+        const res = await app.request("/api/sessions/9999", { method: "DELETE" }, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the id is not a number", async () => {
+        const res = await app.request("/api/sessions/abc", { method: "DELETE" }, env);
+
+        expect(res.status).toBe(400);
+    });
 });
