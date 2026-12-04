@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { createSessionSchema, idParamSchema, updateSessionSchema } from "../schemas.ts";
+import { createSessionSchema, createSetSchema, idParamSchema, updateSessionSchema } from "../schemas.ts";
 
 const router = new Hono<{ Bindings: Env }>();
 
@@ -66,5 +66,64 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     }
     return c.body(null, 204);
 });
+
+router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
+    const { id } = c.req.valid("param");
+    const db = c.env.DB;
+
+    // An empty list cannot tell "no sets yet" from "no such session", so check the session first.
+    const session = await db
+        .prepare("SELECT 1 FROM sessions WHERE id = ?")
+        .bind(id)
+        .first();
+    if (!session) {
+        return c.json({ error: "session not found" }, 404);
+    }
+
+    const { results } = await db
+        .prepare("SELECT * FROM sets WHERE session_id = ? ORDER BY position")
+        .bind(id)
+        .all();
+    return c.json(results);
+});
+
+router.post(
+    "/:id/sets",
+    zValidator("param", idParamSchema),
+    zValidator("json", createSetSchema),
+    async (c) => {
+        const { id } = c.req.valid("param");
+        const { exercise_id, weight, reps } = c.req.valid("json");
+        const db = c.env.DB;
+
+        const session = await db
+            .prepare("SELECT 1 FROM sessions WHERE id = ?")
+            .bind(id)
+            .first();
+        if (!session) {
+            return c.json({ error: "session not found" }, 404);
+        }
+
+        const exercise = await db
+            .prepare("SELECT 1 FROM exercises WHERE id = ?")
+            .bind(exercise_id)
+            .first();
+        if (!exercise) {
+            return c.json({ error: "exercise not found" }, 400);
+        }
+
+        // The position is computed inside the INSERT, so the new set always goes at N + 1
+        // even if another request adds a set at the same time.
+        const row = await db
+            .prepare(`
+                INSERT INTO sets (session_id, position, exercise_id, weight, reps)
+                VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM sets WHERE session_id = ?), ?, ?, ?)
+                RETURNING *
+            `)
+            .bind(id, id, exercise_id, weight, reps)
+            .first();
+        return c.json(row, 201);
+    },
+);
 
 export default router;
