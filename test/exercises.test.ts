@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertExercise, sendJson } from "./helpers.ts";
+import { insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 describe("GET /api/exercises", () => {
     it("returns an empty array when there are no exercises", async () => {
@@ -101,6 +101,43 @@ describe("PATCH /api/exercises/:id", () => {
         const exercise = await insertExercise();
 
         const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, {});
+
+        expect(res.status).toBe(400);
+    });
+});
+
+describe("DELETE /api/exercises/:id", () => {
+    it("deletes the exercise and returns 204", async () => {
+        const exercise = await insertExercise();
+
+        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(204);
+        expect(await res.text()).toBe("");
+        const row = await env.DB.prepare("SELECT * FROM exercises WHERE id = ?").bind(exercise.id).first();
+        expect(row).toBeNull();
+    });
+
+    it("returns 409 and keeps the exercise when sets use it", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(409);
+        const row = await env.DB.prepare("SELECT * FROM exercises WHERE id = ?").bind(exercise.id).first();
+        expect(row).toEqual(exercise);
+    });
+
+    it("returns 404 when the exercise does not exist", async () => {
+        const res = await app.request("/api/exercises/9999", { method: "DELETE" }, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 400 when the id is not a number", async () => {
+        const res = await app.request("/api/exercises/abc", { method: "DELETE" }, env);
 
         expect(res.status).toBe(400);
     });
