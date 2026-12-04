@@ -63,4 +63,29 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     return c.body(null, 204);
 });
 
+router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
+    const { id } = c.req.valid("param");
+    const exercise = await c.env.DB
+        .prepare("SELECT 1 FROM exercises WHERE id = ?")
+        .bind(id)
+        .first();
+    if (!exercise) {
+        return c.json({ error: "exercise not found" }, 404);
+    }
+
+    // Each set comes with the day of its session, so the history can be shown without another request.
+    // Ordered like GET /api/sessions (newest day first), then by position within a session.
+    const { results } = await c.env.DB
+        .prepare(`
+            SELECT sets.*, sessions.day
+            FROM sets
+            JOIN sessions ON sessions.id = sets.session_id
+            WHERE sets.exercise_id = ?
+            ORDER BY sessions.day DESC, sessions.id DESC, sets.position
+        `)
+        .bind(id)
+        .all();
+    return c.json(results);
+});
+
 export default router;
