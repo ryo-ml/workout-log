@@ -66,5 +66,6 @@ erDiagram
 ## Design Principles
 - `exercises.category` describes a category for each exercise, while `sessions.category` describes a category for a session. A session can contain exercises from multiple categories.
 - `sets.position` enables alternating exercises. The set number for each exercise is computed from it.
+- `sets.position` is kept contiguous (1..N) within a session: deleting a set renumbers the sets after it.
 - `sets.id` identifies a set, and `sets.position` only represents its order, so a set keeps its id when it is moved. Moving a set shifts the other sets' positions in two steps (park them at a large offset, then move them back) to avoid UNIQUE conflicts during the UPDATE.
 - `sets.weight` is 0 for bodyweight exercises. (It might be better to have an `is_bodyweight` column or another column.)
