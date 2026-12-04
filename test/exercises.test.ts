@@ -97,5 +97,11 @@ describe("PATCH /api/exercises/:id", () => {
         expect(res.status).toBe(400);
     });
 
-    it.todo("decides how to handle an empty body {}");
+    it("returns 400 when the body is empty", async () => {
+        const exercise = await insertExercise();
+
+        const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, {});
+
+        expect(res.status).toBe(400);
+    });
 });
