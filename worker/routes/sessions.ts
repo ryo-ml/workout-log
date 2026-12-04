@@ -69,10 +69,8 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
 
 router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
-    const db = c.env.DB;
-
     // An empty list cannot tell "no sets yet" from "no such session", so check the session first.
-    const session = await db
+    const session = await c.env.DB
         .prepare("SELECT 1 FROM sessions WHERE id = ?")
         .bind(id)
         .first();
@@ -80,7 +78,7 @@ router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
         return c.json({ error: "session not found" }, 404);
     }
 
-    const { results } = await db
+    const { results } = await c.env.DB
         .prepare("SELECT * FROM sets WHERE session_id = ? ORDER BY position")
         .bind(id)
         .all();
@@ -94,9 +92,7 @@ router.post(
     async (c) => {
         const { id } = c.req.valid("param");
         const { exercise_id, weight, reps } = c.req.valid("json");
-        const db = c.env.DB;
-
-        const session = await db
+        const session = await c.env.DB
             .prepare("SELECT 1 FROM sessions WHERE id = ?")
             .bind(id)
             .first();
@@ -104,7 +100,7 @@ router.post(
             return c.json({ error: "session not found" }, 404);
         }
 
-        const exercise = await db
+        const exercise = await c.env.DB
             .prepare("SELECT 1 FROM exercises WHERE id = ?")
             .bind(exercise_id)
             .first();
@@ -114,7 +110,7 @@ router.post(
 
         // The position is computed inside the INSERT, so the new set always goes at N + 1
         // even if another request adds a set at the same time.
-        const row = await db
+        const row = await c.env.DB
             .prepare(`
                 INSERT INTO sets (session_id, position, exercise_id, weight, reps)
                 VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM sets WHERE session_id = ?), ?, ?, ?)

@@ -42,9 +42,7 @@ router.patch(
     async (c) => {
         const { id } = c.req.valid("param");
         const { position, exercise_id, weight, reps } = c.req.valid("json");
-        const db = c.env.DB;
-
-        const current = await db
+        const current = await c.env.DB
             .prepare("SELECT session_id, position FROM sets WHERE id = ?")
             .bind(id)
             .first<{ session_id: number; position: number }>();
@@ -53,7 +51,7 @@ router.patch(
         }
 
         if (exercise_id !== undefined) {
-            const exercise = await db
+            const exercise = await c.env.DB
                 .prepare("SELECT 1 FROM exercises WHERE id = ?")
                 .bind(exercise_id)
                 .first();
@@ -63,7 +61,7 @@ router.patch(
         }
 
         if (position !== undefined) {
-            const counted = await db
+            const counted = await c.env.DB
                 .prepare("SELECT COUNT(*) AS count FROM sets WHERE session_id = ?")
                 .bind(current.session_id)
                 .first<{ count: number }>();
@@ -75,7 +73,7 @@ router.patch(
 
         // The columns are NOT NULL, so COALESCE can keep the ones that were not sent.
         const statements = [
-            db
+            c.env.DB
                 .prepare(`
                     UPDATE sets
                     SET exercise_id = COALESCE(?, exercise_id),
@@ -86,11 +84,11 @@ router.patch(
                 .bind(exercise_id ?? null, weight ?? null, reps ?? null, id),
         ];
         if (position !== undefined && position !== current.position) {
-            statements.push(...moveSetStatements(db, id, current.session_id, current.position, position));
+            statements.push(...moveSetStatements(c.env.DB, id, current.session_id, current.position, position));
         }
-        await db.batch(statements);
+        await c.env.DB.batch(statements);
 
-        const row = await db
+        const row = await c.env.DB
             .prepare("SELECT * FROM sets WHERE id = ?")
             .bind(id)
             .first();
@@ -100,9 +98,7 @@ router.patch(
 
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
-    const db = c.env.DB;
-
-    const current = await db
+    const current = await c.env.DB
         .prepare("SELECT session_id, position FROM sets WHERE id = ?")
         .bind(id)
         .first<{ session_id: number; position: number }>();
@@ -112,14 +108,14 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
 
     // Close the gap left by the deleted set. The sets after it are shifted down by one in two steps,
     // via POSITION_OFFSET, because UNIQUE(session_id, position) is checked row by row.
-    await db.batch([
-        db
+    await c.env.DB.batch([
+        c.env.DB
             .prepare("DELETE FROM sets WHERE id = ?")
             .bind(id),
-        db
+        c.env.DB
             .prepare("UPDATE sets SET position = position + ? WHERE session_id = ? AND position > ?")
             .bind(POSITION_OFFSET, current.session_id, current.position),
-        db
+        c.env.DB
             .prepare("UPDATE sets SET position = position - ? - 1 WHERE session_id = ? AND position > ?")
             .bind(POSITION_OFFSET, current.session_id, POSITION_OFFSET),
     ]);
