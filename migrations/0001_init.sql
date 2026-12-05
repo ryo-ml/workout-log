@@ -9,7 +9,8 @@ CREATE TABLE sessions (
     id INTEGER PRIMARY KEY,
     day TEXT NOT NULL CHECK(date(day) IS day),
     notes TEXT,
-    category TEXT NOT NULL CHECK(category IN ('push', 'pull', 'legs'))
+    category TEXT NOT NULL CHECK(category IN ('push', 'pull', 'legs')),
+    deleted_at TEXT
 );
 
 CREATE TABLE sets (

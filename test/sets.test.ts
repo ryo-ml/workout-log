@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
+import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 /** Returns the ids of the sets in a session, ordered by position. */
 async function idsInOrder(sessionId: number) {
@@ -164,6 +164,18 @@ describe("PATCH /api/sets/:id", () => {
 
         expect(res.status).toBe(404);
     });
+
+    it("returns 404 and keeps the set unchanged when its session is in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+        const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await sendJson("PATCH", `/api/sets/${set.id}`, { reps: 5 });
+
+        expect(res.status).toBe(404);
+        const row = await env.DB.prepare("SELECT * FROM sets WHERE id = ?").bind(set.id).first();
+        expect(row).toEqual(set);
+    });
 });
 
 describe("DELETE /api/sets/:id", () => {
@@ -213,6 +225,18 @@ describe("DELETE /api/sets/:id", () => {
         const res = await app.request("/api/sets/9999", { method: "DELETE" }, env);
 
         expect(res.status).toBe(404);
+    });
+
+    it("returns 404 and keeps the set when its session is in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+        const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/sets/${set.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(404);
+        const row = await env.DB.prepare("SELECT * FROM sets WHERE id = ?").bind(set.id).first();
+        expect(row).toEqual(set);
     });
 
     it("returns 400 when the id is not a number", async () => {

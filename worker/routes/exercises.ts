@@ -45,12 +45,13 @@ router.patch(
 
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
+    // Sets of sessions in the trash count too, so that those sessions can still be restored.
     const isUsed = await c.env.DB
         .prepare("SELECT 1 FROM sets WHERE exercise_id = ? LIMIT 1")
         .bind(id)
         .first();
     if (isUsed) {
-        return c.json({ error: "exercise is used by sets" }, 409);
+        return c.json({ error: "exercise is used by sets, including sets of sessions in the trash" }, 409);
     }
 
     const { meta } = await c.env.DB
@@ -80,7 +81,7 @@ router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
             SELECT sets.*, sessions.day
             FROM sets
             JOIN sessions ON sessions.id = sets.session_id
-            WHERE sets.exercise_id = ?
+            WHERE sets.exercise_id = ? AND sessions.deleted_at IS NULL
             ORDER BY sessions.day DESC, sessions.id DESC, sets.position
         `)
         .bind(id)

@@ -6,7 +6,7 @@ const router = new Hono<{ Bindings: Env }>();
 
 router.get("/", async (c) => {
     const { results } = await c.env.DB
-        .prepare("SELECT * FROM sessions ORDER BY day DESC, id DESC")
+        .prepare("SELECT * FROM sessions WHERE deleted_at IS NULL ORDER BY day DESC, id DESC")
         .all();
     return c.json(results);
 });
@@ -23,7 +23,7 @@ router.post("/", zValidator("json", createSessionSchema), async (c) => {
 router.get("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const row = await c.env.DB
-        .prepare("SELECT * FROM sessions WHERE id = ?")
+        .prepare("SELECT * FROM sessions WHERE id = ? AND deleted_at IS NULL")
         .bind(id)
         .first();
     if (!row) {
@@ -43,7 +43,7 @@ router.patch(
             .prepare(`
                 UPDATE sessions
                 SET day = COALESCE(?, day), notes = CASE WHEN ? THEN ? ELSE notes END, category = COALESCE(?, category)
-                WHERE id = ?
+                WHERE id = ? AND deleted_at IS NULL
                 RETURNING *
             `)
             .bind(day ?? null, notes !== undefined ? 1 : 0, notes ?? null, category ?? null, id)
@@ -57,8 +57,13 @@ router.patch(
 
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
+    // Moves the session to the trash instead of deleting it. Its sets are kept as they are.
     const { meta } = await c.env.DB
-        .prepare("DELETE FROM sessions WHERE id = ?")
+        .prepare(`
+            UPDATE sessions
+            SET deleted_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+            WHERE id = ? AND deleted_at IS NULL
+        `)
         .bind(id)
         .run();
     if (meta.changes === 0) {
@@ -71,7 +76,7 @@ router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     // An empty list cannot tell "no sets yet" from "no such session", so check the session first.
     const session = await c.env.DB
-        .prepare("SELECT 1 FROM sessions WHERE id = ?")
+        .prepare("SELECT 1 FROM sessions WHERE id = ? AND deleted_at IS NULL")
         .bind(id)
         .first();
     if (!session) {
@@ -93,7 +98,7 @@ router.post(
         const { id } = c.req.valid("param");
         const { exercise_id, weight, reps } = c.req.valid("json");
         const session = await c.env.DB
-            .prepare("SELECT 1 FROM sessions WHERE id = ?")
+            .prepare("SELECT 1 FROM sessions WHERE id = ? AND deleted_at IS NULL")
             .bind(id)
             .first();
         if (!session) {

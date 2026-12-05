@@ -43,7 +43,12 @@ router.patch(
         const { id } = c.req.valid("param");
         const { position, exercise_id, weight, reps } = c.req.valid("json");
         const current = await c.env.DB
-            .prepare("SELECT session_id, position FROM sets WHERE id = ?")
+            .prepare(`
+                SELECT sets.session_id, sets.position
+                FROM sets
+                JOIN sessions ON sessions.id = sets.session_id
+                WHERE sets.id = ? AND sessions.deleted_at IS NULL
+            `)
             .bind(id)
             .first<{ session_id: number; position: number }>();
         if (!current) {
@@ -99,7 +104,12 @@ router.patch(
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const current = await c.env.DB
-        .prepare("SELECT session_id, position FROM sets WHERE id = ?")
+        .prepare(`
+            SELECT sets.session_id, sets.position
+            FROM sets
+            JOIN sessions ON sessions.id = sets.session_id
+            WHERE sets.id = ? AND sessions.deleted_at IS NULL
+        `)
         .bind(id)
         .first<{ session_id: number; position: number }>();
     if (!current) {

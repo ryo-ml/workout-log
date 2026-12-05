@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
+import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 describe("GET /api/exercises", () => {
     it("returns an empty array when there are no exercises", async () => {
@@ -130,6 +130,18 @@ describe("DELETE /api/exercises/:id", () => {
         expect(row).toEqual(exercise);
     });
 
+    it("returns 409 and keeps the exercise when only sets of sessions in the trash use it", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+        await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(409);
+        const row = await env.DB.prepare("SELECT * FROM exercises WHERE id = ?").bind(exercise.id).first();
+        expect(row).toEqual(exercise);
+    });
+
     it("returns 404 when the exercise does not exist", async () => {
         const res = await app.request("/api/exercises/9999", { method: "DELETE" }, env);
 
@@ -197,6 +209,19 @@ describe("GET /api/exercises/:id/sets", () => {
 
         const sets = (await res.json()) as { id: number }[];
         expect(sets.map((s) => s.id)).toEqual([squatSet.id]);
+    });
+
+    it("leaves out the sets of sessions in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        const trashed = await insertSession({ deleted_at: TRASHED_AT });
+        const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+        await insertSet({ session_id: trashed.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+
+        const sets = (await res.json()) as { id: number }[];
+        expect(sets.map((s) => s.id)).toEqual([set.id]);
     });
 
     it("returns an empty array when the exercise has no sets", async () => {

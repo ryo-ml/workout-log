@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import app from "../worker/index.ts";
-import { insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
+import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 describe("GET /api/sessions", () => {
     it("returns an empty array when there are no sessions", async () => {
@@ -33,6 +33,16 @@ describe("GET /api/sessions", () => {
         const sessions = (await res.json()) as { id: number }[];
         expect(sessions.map((s) => s.id)).toEqual([evening.id, morning.id]);
     });
+
+    it("leaves out sessions in the trash", async () => {
+        const session = await insertSession();
+        await insertSession({ deleted_at: TRASHED_AT });
+
+        const res = await app.request("/api/sessions", {}, env);
+
+        const sessions = (await res.json()) as { id: number }[];
+        expect(sessions.map((s) => s.id)).toEqual([session.id]);
+    });
 });
 
 describe("POST /api/sessions", () => {
@@ -56,7 +66,7 @@ describe("POST /api/sessions", () => {
         const { id } = (await res.json()) as { id: number };
 
         const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(id).first();
-        expect(row).toEqual({ id, day: "2026-12-04", notes: null, category: "legs" });
+        expect(row).toEqual({ id, day: "2026-12-04", notes: null, category: "legs", deleted_at: null });
     });
 
     it("stores notes as null when notes are not sent", async () => {
@@ -125,6 +135,14 @@ describe("GET /api/sessions/:id", () => {
         expect(res.status).toBe(404);
     });
 
+    it("returns 404 when the session is in the trash", async () => {
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+
+        const res = await app.request(`/api/sessions/${session.id}`, {}, env);
+
+        expect(res.status).toBe(404);
+    });
+
     it("returns 400 when the id is not a number", async () => {
         const res = await app.request("/api/sessions/abc", {}, env);
 
@@ -188,6 +206,16 @@ describe("PATCH /api/sessions/:id", () => {
         expect(res.status).toBe(404);
     });
 
+    it("returns 404 and keeps the session unchanged when it is in the trash", async () => {
+        const session = await insertSession({ notes: "heavy day", deleted_at: TRASHED_AT });
+
+        const res = await sendJson("PATCH", `/api/sessions/${session.id}`, { notes: "light day" });
+
+        expect(res.status).toBe(404);
+        const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(session.id).first();
+        expect(row).toEqual(session);
+    });
+
     it("returns 400 when the body is empty", async () => {
         const session = await insertSession();
 
@@ -206,35 +234,53 @@ describe("PATCH /api/sessions/:id", () => {
 });
 
 describe("DELETE /api/sessions/:id", () => {
-    it("deletes the session and returns 204", async () => {
-        const session = await insertSession();
+    it("moves the session to the trash and returns 204", async () => {
+        const session = await insertSession({ notes: "heavy day" });
 
         const res = await app.request(`/api/sessions/${session.id}`, { method: "DELETE" }, env);
 
         expect(res.status).toBe(204);
         expect(await res.text()).toBe("");
         const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(session.id).first();
-        expect(row).toBeNull();
+        expect(row).toEqual({ ...session, deleted_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/) });
     });
 
-    it("deletes the sets of the session and keeps the sets of other sessions", async () => {
+    it("keeps the sets of the session", async () => {
         const exercise = await insertExercise();
+        const session = await insertSession();
+        const first = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+        const second = await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        await app.request(`/api/sessions/${session.id}`, { method: "DELETE" }, env);
+
+        const { results } = await env.DB.prepare("SELECT * FROM sets ORDER BY position").all();
+        expect(results).toEqual([first, second]);
+    });
+
+    it("leaves other sessions out of the trash", async () => {
         const target = await insertSession();
         const other = await insertSession();
-        await insertSet({ session_id: target.id, exercise_id: exercise.id });
-        await insertSet({ session_id: target.id, exercise_id: exercise.id });
-        const otherSet = await insertSet({ session_id: other.id, exercise_id: exercise.id });
 
         await app.request(`/api/sessions/${target.id}`, { method: "DELETE" }, env);
 
-        const { results } = await env.DB.prepare("SELECT id FROM sets").all<{ id: number }>();
-        expect(results.map((s) => s.id)).toEqual([otherSet.id]);
+        const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(other.id).first();
+        expect(row).toEqual(other);
     });
 
     it("returns 404 when the session does not exist", async () => {
         const res = await app.request("/api/sessions/9999", { method: "DELETE" }, env);
 
         expect(res.status).toBe(404);
+    });
+
+    it("returns 404 and keeps the original deleted_at when the session is already in the trash", async () => {
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+
+        const res = await app.request(`/api/sessions/${session.id}`, { method: "DELETE" }, env);
+
+        expect(res.status).toBe(404);
+        const row = await env.DB.prepare("SELECT deleted_at FROM sessions WHERE id = ?").bind(session.id).first();
+        expect(row).toEqual({ deleted_at: TRASHED_AT });
     });
 
     it("returns 400 when the id is not a number", async () => {
@@ -281,6 +327,16 @@ describe("GET /api/sessions/:id/sets", () => {
 
     it("returns 404 when the session does not exist", async () => {
         const res = await app.request("/api/sessions/9999/sets", {}, env);
+
+        expect(res.status).toBe(404);
+    });
+
+    it("returns 404 when the session is in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+        await insertSet({ session_id: session.id, exercise_id: exercise.id });
+
+        const res = await app.request(`/api/sessions/${session.id}/sets`, {}, env);
 
         expect(res.status).toBe(404);
     });
@@ -387,6 +443,21 @@ describe("POST /api/sessions/:id/sets", () => {
         });
 
         expect(res.status).toBe(404);
+    });
+
+    it("returns 404 and adds no set when the session is in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ deleted_at: TRASHED_AT });
+
+        const res = await sendJson("POST", `/api/sessions/${session.id}/sets`, {
+            exercise_id: exercise.id,
+            weight: 60,
+            reps: 10,
+        });
+
+        expect(res.status).toBe(404);
+        const { results } = await env.DB.prepare("SELECT * FROM sets").all();
+        expect(results).toEqual([]);
     });
 
     it("returns 400 when the exercise does not exist", async () => {

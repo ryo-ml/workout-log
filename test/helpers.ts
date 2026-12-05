@@ -33,21 +33,26 @@ export async function insertExercise({
     return row;
 }
 
-type SessionInput = z.infer<typeof createSessionSchema>;
+/** A deleted_at value for inserting sessions that are already in the trash. */
+export const TRASHED_AT = "2026-12-05T00:00:00Z";
+
+type SessionInput = z.infer<typeof createSessionSchema> & { deleted_at: string | null };
 type Session = Required<SessionInput> & { id: number };
 
 /**
  * Inserts a session directly into the test DB, bypassing the API and its validation.
- * Defaults: day "2026-12-01", notes null, category "push".
+ * Pass deleted_at to insert a session that is already in the trash.
+ * Defaults: day "2026-12-01", notes null, category "push", deleted_at null.
  */
 export async function insertSession({
     day = "2026-12-01",
     notes = null,
     category = "push",
+    deleted_at = null,
 }: Partial<SessionInput> = {}): Promise<Session> {
     const row = await env.DB
-        .prepare("INSERT INTO sessions (day, notes, category) VALUES (?, ?, ?) RETURNING *")
-        .bind(day, notes, category)
+        .prepare("INSERT INTO sessions (day, notes, category, deleted_at) VALUES (?, ?, ?, ?) RETURNING *")
+        .bind(day, notes, category, deleted_at)
         .first<Session>();
     if (!row) {
         throw new Error("insertSession: INSERT returned no row");
