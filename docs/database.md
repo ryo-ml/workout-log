@@ -27,6 +27,7 @@ erDiagram
         date day
         string notes
         string category
+        datetime deleted_at
     }
 ```
 
@@ -56,6 +57,7 @@ erDiagram
 | day | date | NOT NULL, valid date | JST, `YYYY-MM-DD` |
 | notes | string | | |
 | category | string | NOT NULL, push \| pull \| legs | |
+| deleted_at | datetime | | UTC, `YYYY-MM-DDTHH:MM:SSZ`. NULL unless the session is in the trash |
 
 ## Indexes
 | table | columns | purpose |
@@ -68,4 +70,7 @@ erDiagram
 - `sets.position` enables alternating exercises. The set number for each exercise is computed from it.
 - `sets.position` is kept contiguous (1..N) within a session: deleting a set renumbers the sets after it.
 - `sets.id` identifies a set, and `sets.position` only represents its order, so a set keeps its id when it is moved. Moving a set shifts the other sets' positions in two steps (park them at a large offset, then move them back) to avoid UNIQUE conflicts during the UPDATE.
+- Deleting a session is a soft delete: it sets `sessions.deleted_at` and keeps the row and its sets, so the session can be restored with the same id. Only sessions have a trash. Sets are small enough to re-enter, and exercises in use are already protected by `ON DELETE RESTRICT`.
+- The trash is a column, not a separate table, because `sets.session_id` references `sessions`. Moving rows to another table would mean moving their sets too, and restoring would mean moving everything back.
+- Every query outside the trash must exclude sessions with a non-NULL `deleted_at`, together with their sets.
 - `sets.weight` is 0 for bodyweight exercises. (It might be better to have an `is_bodyweight` column or another column.)

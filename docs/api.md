@@ -12,11 +12,14 @@
 | POST | /api/sessions | Add a new session | 201 |
 | GET | /api/sessions/:id | Get the specified session | 200 |
 | PATCH | /api/sessions/:id | Modify the specified session | 200 |
-| DELETE | /api/sessions/:id | Delete the specified session | 204 |
+| DELETE | /api/sessions/:id | Move the specified session to the trash | 204 |
 | GET | /api/sessions/:id/sets | Get all sets in the specified session | 200 |
 | POST | /api/sessions/:id/sets | Add a new set | 201 |
 | PATCH | /api/sets/:id | Modify the specified set (including its position) | 200 |
 | DELETE | /api/sets/:id | Delete the specified set | 204 |
+| GET | /api/trash/sessions | Get all sessions in the trash | 200 |
+| POST | /api/trash/sessions/:id/restore | Restore the specified session from the trash | 200 |
+| DELETE | /api/trash/sessions/:id | Permanently delete the specified session and its sets | 204 |
 
 ## Conventions
 - Request and response bodies are JSON. Keys are snake_case and match the database columns (see [database.md](database.md)).
@@ -26,7 +29,7 @@
 | Status | When |
 |---|---|
 | 400 Bad Request | The `:id` is not a positive integer, the body fails validation, or the body refers to an exercise that does not exist |
-| 404 Not Found | The resource in the URL does not exist |
+| 404 Not Found | The resource in the URL does not exist. Outside `/api/trash`, a session in the trash and its sets count as not existing |
 | 409 Conflict | `DELETE /api/exercises/:id` on an exercise that is still used by sets |
 
 ## Request bodies
@@ -62,6 +65,10 @@
 | `GET /api/sessions` | Newest `day` first. Sessions on the same day: the later-created one first |
 | `GET /api/sessions/:id/sets` | `position` ascending |
 | `GET /api/exercises/:id/sets` | Same session order as `GET /api/sessions`, then `position` ascending within a session |
+| `GET /api/trash/sessions` | Most recently trashed first (`deleted_at` descending) |
+
+### Sessions
+- Session rows include `deleted_at`. It is always `null` outside the trash, and the time the session was trashed inside it.
 
 ### Sets of an exercise
 - `GET /api/exercises/:id/sets` returns each set with an extra `day` field, the `day` of its session, so the history of an exercise can be shown without fetching the sessions.
@@ -78,8 +85,19 @@
 - In PATCH, sending `null` or `""` clears the notes. Omitting `notes` keeps them.
 
 ### Deletion
-- Deleting a session also deletes its sets (`ON DELETE CASCADE`).
-- An exercise that is used by any set cannot be deleted. The API returns `409 Conflict`. Delete those sets first.
+- `DELETE /api/sessions/:id` does not delete the session. It moves the session to the trash, together with its sets. See [Trash](#trash).
+- `DELETE /api/sets/:id` deletes the set immediately. Sets have no trash.
+- An exercise that is used by any set cannot be deleted. The API returns `409 Conflict`. This includes sets of sessions in the trash, so that those sessions can still be restored. Delete those sets, or permanently delete those sessions, first.
+
+### Trash
+- Only sessions can be moved to the trash. A session in the trash keeps its id and its sets.
+- Outside `/api/trash`, a session in the trash and its sets are treated as if they did not exist:
+  - `GET /api/sessions` and `GET /api/exercises/:id/sets` leave them out.
+  - The other endpoints return `404 Not Found` for them: `GET`, `PATCH` and `DELETE /api/sessions/:id`, `GET` and `POST /api/sessions/:id/sets`, and `PATCH` and `DELETE /api/sets/:id`.
+- `POST /api/trash/sessions/:id/restore` moves the session back with its sets unchanged and returns the restored session.
+- `DELETE /api/trash/sessions/:id` permanently deletes the session and its sets (`ON DELETE CASCADE`). This cannot be undone.
+- Both trash endpoints return `404 Not Found` when the session is not in the trash, including when it exists but has not been trashed. A session must be moved to the trash before it can be permanently deleted.
+- Sessions stay in the trash until they are restored or permanently deleted. They are not removed automatically.
 
 ### Set positions
 - Positions within a session are always contiguous: 1, 2, ..., N, where N is the number of sets in the session.
