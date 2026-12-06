@@ -38,6 +38,7 @@
 |---|---|---|---|---|
 | `name` | string | required | optional | Trimmed. Must not be empty |
 | `category` | string | required | optional | `push`, `pull` or `legs` |
+| `weight_step` | number | optional | optional | `1`, `2`, `2.5` or `5`. Defaults to `2.5` on POST |
 
 ### Sessions
 | Field | Type | POST | PATCH | Rules |

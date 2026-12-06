@@ -10,6 +10,7 @@ erDiagram
         int id PK
         string name
         string category
+        float weight_step
     }
 
     sets {
@@ -38,6 +39,7 @@ erDiagram
 | id | int | PK | |
 | name | string | NOT NULL | |
 | category | string | NOT NULL, push \| pull \| legs | |
+| weight_step | float | NOT NULL, DEFAULT 2.5, 1 \| 2 \| 2.5 \| 5 | kg. How much the ± buttons change the weight for this exercise |
 
 ### sets
 | column | type | constraints | description |
@@ -73,4 +75,5 @@ erDiagram
 - Deleting a session is a soft delete: it sets `sessions.deleted_at` and keeps the row and its sets, so the session can be restored with the same id. Only sessions have a trash. Sets are small enough to re-enter, and exercises in use are already protected by `ON DELETE RESTRICT`.
 - The trash is a column, not a separate table, because `sets.session_id` references `sessions`. Moving rows to another table would mean moving their sets too, and restoring would mean moving everything back.
 - Every query outside the trash must exclude sessions with a non-NULL `deleted_at`, together with their sets.
+- `exercises.weight_step` belongs to the exercise, not to the user or the app, because the step depends on the equipment: barbells move in 2.5 kg, dumbbells in 1 or 2 kg, machines often in 5 kg. It only drives the ± buttons; `sets.weight` can still be any value.
 - `sets.weight` is 0 for bodyweight exercises. (It might be better to have an `is_bodyweight` column or another column.)
