@@ -248,6 +248,17 @@ describe("DELETE /api/exercises/:id", () => {
         expect(row).toBeNull();
     });
 
+    it("does not give the id of a deleted exercise to a new one", async () => {
+        const exercise = await insertExercise();
+        await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+
+        const res = await sendJson("POST", "/api/exercises", { name: "Leg Press", category: "legs" });
+
+        expect(res.status).toBe(201);
+        const created = await res.json<{ id: number }>();
+        expect(created.id).toBeGreaterThan(exercise.id);
+    });
+
     it("returns 409 and keeps the exercise when sets use it", async () => {
         const exercise = await insertExercise();
         const session = await insertSession();
