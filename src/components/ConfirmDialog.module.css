@@ -1,0 +1,41 @@
+.dialog {
+    width: calc(100% - 48px);
+    max-width: 340px;
+    margin: auto;
+    padding: 20px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface-card);
+    color: var(--text-primary);
+}
+
+.dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+}
+
+.dialog p {
+    margin-top: 6px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* Gray, so it does not look like the destructive button next to it. See "Buttons". */
+.cancel {
+    background: var(--border-default);
+    color: var(--text-primary);
+}
+
+/* Solid red: the last step of a deletion. */
+.confirm {
+    background: var(--danger-solid);
+    color: #fff;
+    font-weight: 600;
+}
+
+.confirm:disabled {
+    opacity: 0.6;
+}

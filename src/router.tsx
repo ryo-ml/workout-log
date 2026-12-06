@@ -5,7 +5,7 @@ import ExercisesPage from "./pages/exercises/ExercisesPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import SessionPage from "./pages/session/SessionPage.tsx";
 import SessionsPage from "./pages/sessions/SessionsPage.tsx";
-import TrashPage from "./pages/TrashPage.tsx";
+import TrashPage from "./pages/trash/TrashPage.tsx";
 
 // Screens and URLs: see docs/screens.md.
 // Sessions and Exercises have the tab bar. The other screens are detail screens without it.

@@ -1,0 +1,66 @@
+.topBar {
+    display: flex;
+    padding: 4px 16px 0 12px;
+}
+
+.title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 20px 16px;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 16px 24px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px 16px 20px;
+}
+
+.cardTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.day {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.today {
+    color: var(--accent-text);
+    font-weight: 700;
+}
+
+.notes {
+    white-space: pre-wrap;
+}
+
+.error {
+    color: var(--danger-text);
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.footnote {
+    padding: 4px 4px 0;
+}
+
+.bar {
+    height: 14px;
+    border-radius: 7px;
+    background: var(--border-default);
+}
