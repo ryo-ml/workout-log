@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { z } from "zod";
-import app from "../worker/index.ts";
-import type { createExerciseSchema, createSessionSchema, createSetSchema } from "../worker/schemas.ts";
+import app from "../../worker/index.ts";
+import type { createExerciseSchema, createSessionSchema, createSetSchema } from "../../worker/schemas.ts";
 
 /** Sends a request with a JSON body to the app, using the test bindings. */
 export function sendJson(method: string, path: string, body: unknown) {

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
-import app from "../worker/index.ts";
+import app from "../../worker/index.ts";
 import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
 
 describe("GET /api/exercises", () => {

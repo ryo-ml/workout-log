@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { nextCategory } from "../src/lib/categories.ts";
-import { formatDay, formatMonth, formatShortDay, groupByMonth, parseDay, toDay } from "../src/lib/dates.ts";
-import { formatWeight } from "../src/lib/format.ts";
-import { bestSet, groupBySession } from "../src/lib/history.ts";
-import { lastTimeSets } from "../src/lib/lastTime.ts";
+import { nextCategory } from "../../src/lib/categories.ts";
+import { formatDay, formatMonth, formatShortDay, groupByMonth, parseDay, toDay } from "../../src/lib/dates.ts";
+import { formatWeight } from "../../src/lib/format.ts";
+import { bestSet, groupBySession } from "../../src/lib/history.ts";
+import { lastTimeSets } from "../../src/lib/lastTime.ts";
 
 describe("dates", () => {
     it("formats a local date as YYYY-MM-DD", () => {
