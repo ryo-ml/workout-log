@@ -1,0 +1,40 @@
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.label {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.button {
+    flex: 0 0 56px;
+    width: 56px;
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 500;
+}
+
+.button:disabled {
+    opacity: 0.4;
+}
+
+.value {
+    width: 88px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    text-align: center;
+}
+
+.value:focus {
+    border-color: var(--accent);
+    outline: none;
+}

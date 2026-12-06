@@ -16,6 +16,10 @@
     transform: translateY(0);
 }
 
+.sheet:focus {
+    outline: none;
+}
+
 @starting-style {
     .sheet[open] {
         transform: translateY(100%);

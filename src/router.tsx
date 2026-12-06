@@ -3,7 +3,7 @@ import TabLayout from "./components/TabLayout.tsx";
 import ExerciseHistoryPage from "./pages/ExerciseHistoryPage.tsx";
 import ExercisesPage from "./pages/ExercisesPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
-import SessionPage from "./pages/SessionPage.tsx";
+import SessionPage from "./pages/session/SessionPage.tsx";
 import SessionsPage from "./pages/sessions/SessionsPage.tsx";
 import TrashPage from "./pages/TrashPage.tsx";
 

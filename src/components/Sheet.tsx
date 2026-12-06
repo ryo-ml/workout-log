@@ -8,6 +8,7 @@ const CLOSE_DISTANCE = 100;
  * A panel that slides up from the bottom. See "Sheets" in docs/screens.md.
  * Escape, a tap on the backdrop and dragging the top of the sheet down all call onClose, the same as Cancel.
  * The children are rendered only while the sheet is open, so their state starts fresh each time.
+ * Mark a field with data-autofocus to focus it when the sheet opens.
  */
 export default function Sheet({ open, onClose, title, leading, trailing, children }: {
     open: boolean;
@@ -28,6 +29,9 @@ export default function Sheet({ open, onClose, title, leading, trailing, childre
         if (!dialog) return;
         if (open && !dialog.open) {
             dialog.showModal();
+            // showModal focuses the first button (Cancel). Focus the field marked data-autofocus instead,
+            // or the sheet itself, so no button shows a focus ring when the sheet opens.
+            (dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog).focus();
         } else if (!open && dialog.open) {
             dialog.close();
         }
@@ -56,6 +60,7 @@ export default function Sheet({ open, onClose, title, leading, trailing, childre
             ref={ref}
             className={styles.sheet}
             aria-label={title}
+            tabIndex={-1}
             style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
             onCancel={(e) => {
                 // Escape: let React decide, so open stays the source of truth.

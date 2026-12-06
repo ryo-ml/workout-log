@@ -1,0 +1,130 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 16px 0 12px;
+    background: var(--bg-tint);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.banner {
+    margin: 0 16px 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface-card);
+    color: var(--text-primary);
+}
+
+.main {
+    flex: 1;
+    padding: 0 16px 24px;
+}
+
+.heading {
+    padding: 12px 0 8px;
+}
+
+.empty {
+    padding: 24px 4px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 16px;
+    transition: background-color 0.3s;
+    /* Leaves room for the record panel when a row is scrolled into view. */
+    scroll-margin-bottom: calc(var(--panel-height, 0px) + 8px);
+}
+
+.row:first-child {
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.row:last-child {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+.row:only-child {
+    border-radius: var(--radius-card);
+}
+
+.highlighted {
+    background: var(--accent-subtle);
+}
+
+.number {
+    width: 20px;
+    text-align: right;
+}
+
+.rowText {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.exerciseName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.set {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.unsent {
+    color: var(--text-secondary);
+}
+
+.failed {
+    align-self: flex-start;
+    color: var(--danger-text);
+    font-weight: 600;
+}
+
+.notes p {
+    padding: 12px 16px;
+    white-space: pre-wrap;
+}
+
+.bottom {
+    position: sticky;
+    bottom: 0;
+}
+
+.jump {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.bar {
+    height: 14px;
+    border-radius: 7px;
+    background: var(--border-default);
+}
