@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { nextCategory } from "../src/lib/categories.ts";
-import { formatDay, formatMonth, groupByMonth, parseDay, toDay } from "../src/lib/dates.ts";
+import { formatDay, formatMonth, formatShortDay, groupByMonth, parseDay, toDay } from "../src/lib/dates.ts";
 import { formatWeight } from "../src/lib/format.ts";
+import { bestSet, groupBySession } from "../src/lib/history.ts";
 import { lastTimeSets } from "../src/lib/lastTime.ts";
 
 describe("dates", () => {
@@ -74,5 +75,55 @@ describe("formatWeight", () => {
         expect(formatWeight(60)).toBe("60");
         expect(formatWeight(62.5)).toBe("62.5");
         expect(formatWeight(0.1 + 0.2)).toBe("0.3");
+    });
+});
+
+describe("formatShortDay", () => {
+    it("formats a day without the weekday", () => {
+        expect(formatShortDay("2026-12-05")).toBe("Dec 5");
+    });
+});
+
+describe("bestSet", () => {
+    it("returns null for no sets", () => {
+        expect(bestSet([])).toBeNull();
+    });
+
+    it("picks the heaviest weight, even with fewer reps", () => {
+        expect(bestSet([{ weight: 60, reps: 10 }, { weight: 62.5, reps: 5 }, { weight: 60, reps: 12 }]))
+            .toEqual({ weight: 62.5, reps: 5 });
+    });
+
+    it("picks more reps on a weight tie", () => {
+        expect(bestSet([{ weight: 60, reps: 8 }, { weight: 60, reps: 9 }])).toEqual({ weight: 60, reps: 9 });
+    });
+
+    it("keeps the first one on a full tie", () => {
+        const first = { id: 1, weight: 60, reps: 8 };
+        expect(bestSet([first, { id: 2, weight: 60, reps: 8 }])).toBe(first);
+    });
+});
+
+describe("groupBySession", () => {
+    const set = (id: number, session_id: number, day: string, position: number) => ({
+        id, session_id, day, position, exercise_id: 1, weight: 60, reps: 8, created_at: "",
+    });
+
+    it("groups sets by session and keeps the order", () => {
+        const groups = groupBySession([
+            set(5, 3, "2026-12-05", 1),
+            set(6, 3, "2026-12-05", 3),
+            set(2, 2, "2026-12-05", 1),
+            set(1, 1, "2026-11-28", 2),
+        ]);
+        expect(groups.map((g) => [g.sessionId, g.day, g.sets.map((s) => s.id)])).toEqual([
+            [3, "2026-12-05", [5, 6]],
+            [2, "2026-12-05", [2]],
+            [1, "2026-11-28", [1]],
+        ]);
+    });
+
+    it("returns no groups for no sets", () => {
+        expect(groupBySession([])).toEqual([]);
     });
 });

@@ -4,7 +4,7 @@ This project uses the following third-party works.
 
 ## Lucide
 
-Icons in the app and in the screen design (`docs/design/`) are based on or drawn after [Lucide](https://lucide.dev), such as smartphone, sun, moon and calendar. Lucide icons derived from Feather, including smartphone, moon, calendar and trash, are also covered by the MIT License below.
+Icons in the app and in the screen design (`docs/design/`) are based on or drawn after [Lucide](https://lucide.dev), such as smartphone, sun, moon and calendar. Lucide icons derived from Feather, including smartphone, moon, calendar, trash and circle-alert, are also covered by the MIT License below.
 
 ```text
 ISC License

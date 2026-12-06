@@ -14,11 +14,17 @@ export function parseDay(day: string): Date {
 }
 
 const dayFormat = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+const shortDayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
 /** "Fri, Dec 5" */
 export function formatDay(day: string): string {
     return dayFormat.format(parseDay(day));
+}
+
+/** "Dec 5", for places with little room. */
+export function formatShortDay(day: string): string {
+    return shortDayFormat.format(parseDay(day));
 }
 
 /** "December 2026" */

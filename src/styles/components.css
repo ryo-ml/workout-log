@@ -34,6 +34,13 @@
     color: var(--danger-text);
 }
 
+/* Disabled: gray fill, gray text. See "Buttons". */
+.btn-secondary:disabled,
+.btn-destructive:disabled {
+    background: var(--surface-bg);
+    color: var(--text-muted);
+}
+
 /* Text link: back, Edit, Cancel, Save, Settings, Trash. min-height keeps the tap target at 44px. */
 .link {
     display: inline-flex;

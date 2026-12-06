@@ -3,7 +3,7 @@ import type { Category, ExerciseWithLast } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
 import Sheet from "../../components/Sheet.tsx";
 import { categories } from "../../lib/categories.ts";
-import { formatDay } from "../../lib/dates.ts";
+import { formatShortDay } from "../../lib/dates.ts";
 import { formatSet, formatSetShort } from "../../lib/format.ts";
 import styles from "./ChooseExerciseSheet.module.css";
 
@@ -69,7 +69,7 @@ function ExerciseList({ exercises, doneToday, sessionCategory, selectedId, onSel
                     .map((exercise) => ({
                         exercise,
                         detail: exercise.last_day && exercise.last_set
-                            ? `Last: ${formatDay(exercise.last_day).replace(/^\w+, /, "")} · ${formatSetShort(exercise.last_set)}`
+                            ? `Last: ${formatShortDay(exercise.last_day)} · ${formatSetShort(exercise.last_set)}`
                             : "Not done yet",
                     })),
             })).filter((group) => group.rows.length > 0),

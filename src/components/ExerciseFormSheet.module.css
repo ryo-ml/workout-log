@@ -25,3 +25,26 @@
 .error {
     color: var(--danger-text);
 }
+
+.delete {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+/* No background, so it does not look like a button. See "Deleting an exercise". */
+.refused {
+    display: flex;
+    gap: 10px;
+}
+
+.refusedTitle {
+    font-weight: 600;
+}
+
+.refusedIcon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--danger-text);
+}

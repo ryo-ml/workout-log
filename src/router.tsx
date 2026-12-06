@@ -1,7 +1,7 @@
 import { createBrowserRouter } from "react-router";
 import TabLayout from "./components/TabLayout.tsx";
-import ExerciseHistoryPage from "./pages/ExerciseHistoryPage.tsx";
-import ExercisesPage from "./pages/ExercisesPage.tsx";
+import ExerciseHistoryPage from "./pages/exercises/ExerciseHistoryPage.tsx";
+import ExercisesPage from "./pages/exercises/ExercisesPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import SessionPage from "./pages/session/SessionPage.tsx";
 import SessionsPage from "./pages/sessions/SessionsPage.tsx";
