@@ -1,0 +1,88 @@
+/*
+ * Design tokens from Figma (Palette and Theme collections, text styles).
+ * Light is the default. <html data-theme="dark"> switches to dark; see src/theme.ts.
+ */
+:root {
+    color-scheme: light;
+
+    /* Neutrals */
+    --text-primary: #1e293b;
+    --text-secondary: #566479;
+    --text-muted: #94a3b8; /* placeholders and disabled text only */
+    --surface-bg: #f1f5f9;
+    --surface-card: #ffffff;
+    --border-default: #e2e8f0;
+    --icon-subtle: #c7ccd4;
+
+    /* Accent */
+    --accent: #3b82f6;
+    --accent-text: #2563eb;
+    --on-accent: #ffffff;
+    --accent-subtle: #eff6ff;
+    --bg-tint: #f3f7ff;
+
+    /* Danger */
+    --danger-text: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-solid: #dc2626;
+
+    /* Category chips */
+    --push-bg: #ffedd5;
+    --push-fg: #c2410c;
+    --pull-bg: #ede9fe;
+    --pull-fg: #6d28d9;
+    --legs-bg: #ccfbf1;
+    --legs-fg: #0f766e;
+
+    /* Elevation */
+    --shadow-card: 0 1px 2px rgb(15 23 41 / 5%), 0 6px 16px rgb(15 23 41 / 6%);
+    --shadow-bottom-bar: 0 -4px 16px rgb(0 0 0 / 8%);
+
+    /* Shape */
+    --radius-card: 16px;
+    --radius-chip: 999px;
+
+    /* Type */
+    --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --text-primary: #ececec;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --surface-bg: #121212;
+    --surface-card: #1e1e1e;
+    --border-default: #2e2e30;
+    --icon-subtle: #4a4a4d;
+
+    --accent-text: #60a5fa;
+    --accent-subtle: #1b2a42;
+    --bg-tint: #121212;
+
+    --danger-text: #f87171;
+    --danger-bg: #3a1c1c;
+
+    --push-bg: #3d2112;
+    --push-fg: #fdba74;
+    --pull-bg: #2a1f45;
+    --pull-fg: #c4b5fd;
+    --legs-bg: #12302c;
+    --legs-fg: #5eead4;
+
+    /* Cards are lighter than the background instead of using shadows, which do not show on dark. */
+    --shadow-card: none;
+    --shadow-bottom-bar: none;
+}
+
+/* Text styles. One class per Figma text style. */
+.text-large-title { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.text-value       { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.text-button      { font-size: 18px; font-weight: 600; }
+.text-headline    { font-size: 17px; font-weight: 600; }
+.text-body        { font-size: 16px; font-weight: 500; }
+.text-secondary   { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+.text-label       { font-size: 13px; font-weight: 600; }
+.text-label-caps  { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.text-tab         { font-size: 12px; font-weight: 600; }
