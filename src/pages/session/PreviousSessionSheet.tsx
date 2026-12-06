@@ -3,6 +3,7 @@ import { api } from "../../api/client.ts";
 import type { ExerciseWithLast, Session } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
 import Sheet from "../../components/Sheet.tsx";
+import { categoryLabels } from "../../lib/categories.ts";
 import { formatDay } from "../../lib/dates.ts";
 import { formatSet } from "../../lib/format.ts";
 import { useLoad } from "../../lib/useLoad.ts";
@@ -19,7 +20,7 @@ export default function PreviousSessionSheet({ open, onClose, session, exerciseB
         <Sheet
             open={open}
             onClose={onClose}
-            title={`Previous ${session.category[0].toUpperCase()}${session.category.slice(1)} day`}
+            title={`Previous ${categoryLabels[session.category]} day`}
             trailing={<button type="button" className="link" onClick={onClose}>Close</button>}
         >
             <PreviousSession session={session} exerciseById={exerciseById} />

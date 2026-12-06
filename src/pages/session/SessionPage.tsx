@@ -4,7 +4,8 @@ import { ApiError, api } from "../../api/client.ts";
 import type { Exercise, ExerciseWithLast, Session, WorkoutSet } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
 import ExerciseFormSheet from "../../components/ExerciseFormSheet.tsx";
-import { CloudOffIcon } from "../../components/icons.tsx";
+import { ChevronRightIcon, CloudOffIcon } from "../../components/icons.tsx";
+import { categoryLabels } from "../../lib/categories.ts";
 import StatusMessage from "../../components/StatusMessage.tsx";
 import { formatDay, toDay } from "../../lib/dates.ts";
 import { lastTimeSets } from "../../lib/lastTime.ts";
@@ -185,6 +186,22 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
         const older = index === -1 ? sessions.filter((s) => s.day < session.day) : sessions.slice(index + 1);
         return older.find((s) => s.category === session.category) ?? null;
     }, [sessions, session]);
+    // The number of sets of the previous session, for the Previous card. Left out until it is loaded.
+    const [previousCount, setPreviousCount] = useState<{ id: number; count: number } | null>(null);
+    const previousId = previous?.id;
+    useEffect(() => {
+        if (previousId === undefined) return;
+        let current = true;
+        api.sessions.sets(previousId).then(
+            (sets) => {
+                if (current) setPreviousCount({ id: previousId, count: sets.length });
+            },
+            () => {},
+        );
+        return () => {
+            current = false;
+        };
+    }, [previousId]);
     const doneToday = useMemo(() => {
         const latest = new Map<number, SetItem>();
         for (const item of items) {
@@ -316,8 +333,20 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                 )}
 
                 {previous && (
-                    <button type="button" className={`link ${styles.previous}`} onClick={() => setSheet("previous")}>
-                        Previous {session.category[0].toUpperCase()}{session.category.slice(1)} day ›
+                    <button type="button" className={`card ${styles.previous}`} onClick={() => setSheet("previous")}>
+                        <span className={styles.previousText}>
+                            <span className={styles.previousTitle}>Previous {categoryLabels[previous.category]} day</span>
+                            <span className={`text-secondary ${styles.previousDetail}`}>
+                                {[
+                                    formatDay(previous.day),
+                                    previousCount?.id === previous.id
+                                        ? `${previousCount.count} ${previousCount.count === 1 ? "set" : "sets"}`
+                                        : null,
+                                    previous.notes?.split("\n")[0],
+                                ].filter(Boolean).join(" · ")}
+                            </span>
+                        </span>
+                        <ChevronRightIcon size={18} className={styles.previousChevron} />
                     </button>
                 )}
             </main>

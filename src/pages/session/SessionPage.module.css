@@ -134,9 +134,38 @@
 }
 
 .previous {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
     margin-top: 16px;
-    padding: 8px 4px;
+    padding: 12px 20px;
+    text-align: left;
+}
+
+.previousText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.previousDetail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previousTitle {
+    color: var(--accent-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.previousChevron {
+    flex-shrink: 0;
+    color: var(--icon-subtle);
 }
 
 /* Inverted: light text on dark in light mode, dark text on light in dark mode. */
