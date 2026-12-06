@@ -1,42 +1,40 @@
-import { NavLink, Outlet } from "react-router";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { NavLink, Outlet, useOutletContext } from "react-router";
+import { CalendarIcon, DumbbellIcon } from "./icons.tsx";
 import styles from "./TabLayout.module.css";
 
-function CalendarIcon() {
-    return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <path d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
-    );
-}
-
-function DumbbellIcon() {
-    return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" />
-        </svg>
-    );
-}
+type TabLayoutContext = { bottomSlot: HTMLDivElement | null };
 
 /** Sessions and Exercises, with the tab bar at the bottom. */
 export default function TabLayout() {
+    const [bottomSlot, setBottomSlot] = useState<HTMLDivElement | null>(null);
     const tabClass = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.tab} ${styles.active}` : styles.tab);
 
     return (
         <div className={styles.layout}>
             <main className={styles.content}>
-                <Outlet />
+                <Outlet context={{ bottomSlot } satisfies TabLayoutContext} />
             </main>
-            <nav className={styles.tabBar} aria-label="Main">
-                <NavLink to="/" end className={tabClass}>
-                    <CalendarIcon />
-                    <span className="text-tab">Sessions</span>
-                </NavLink>
-                <NavLink to="/exercises" className={tabClass}>
-                    <DumbbellIcon />
-                    <span className="text-tab">Exercises</span>
-                </NavLink>
-            </nav>
+            <div className={styles.bottom}>
+                <div ref={setBottomSlot} />
+                <nav className={styles.tabBar} aria-label="Main">
+                    <NavLink to="/" end className={tabClass}>
+                        <CalendarIcon size={22} />
+                        <span className="text-tab">Sessions</span>
+                    </NavLink>
+                    <NavLink to="/exercises" className={tabClass}>
+                        <DumbbellIcon size={22} />
+                        <span className="text-tab">Exercises</span>
+                    </NavLink>
+                </nav>
+            </div>
         </div>
     );
+}
+
+/** Shows its children above the tab bar, such as "Start session" on Sessions. */
+export function BottomAction({ children }: { children: React.ReactNode }) {
+    const { bottomSlot } = useOutletContext<TabLayoutContext>();
+    return bottomSlot ? createPortal(<div className={styles.action}>{children}</div>, bottomSlot) : null;
 }

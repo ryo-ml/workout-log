@@ -4,7 +4,7 @@ import ExerciseHistoryPage from "./pages/ExerciseHistoryPage.tsx";
 import ExercisesPage from "./pages/ExercisesPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import SessionPage from "./pages/SessionPage.tsx";
-import SessionsPage from "./pages/SessionsPage.tsx";
+import SessionsPage from "./pages/sessions/SessionsPage.tsx";
 import TrashPage from "./pages/TrashPage.tsx";
 
 // Screens and URLs: see docs/screens.md.

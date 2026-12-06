@@ -1,0 +1,11 @@
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--radius-chip);
+    white-space: nowrap;
+}
+
+.push { background: var(--push-bg); color: var(--push-fg); }
+.pull { background: var(--pull-bg); color: var(--pull-fg); }
+.legs { background: var(--legs-bg); color: var(--legs-fg); }

@@ -1,0 +1,61 @@
+/* Shared component styles. See "Buttons" in docs/screens.md. */
+
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 16px;
+}
+
+.btn:disabled {
+    cursor: default;
+}
+
+.btn-primary {
+    min-height: 58px;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+}
+
+.btn-secondary {
+    background: var(--accent-subtle);
+    color: var(--accent-text);
+}
+
+.btn-destructive {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+}
+
+/* Text link: back, Edit, Cancel, Save, Settings, Trash. min-height keeps the tap target at 44px. */
+.link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--accent-text);
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.card {
+    background: var(--surface-card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
