@@ -4,11 +4,42 @@ import { createExerciseSchema, idParamSchema, updateExerciseSchema } from "../sc
 
 const router = new Hono<{ Bindings: Env }>();
 
+type ExerciseWithLast = {
+    id: number;
+    name: string;
+    category: string;
+    weight_step: number;
+    last_day: string | null;
+    last_weight: number | null;
+    last_reps: number | null;
+};
+
 router.get("/", async (c) => {
+    // Each exercise comes with its last set, so the list can show "Last: Dec 5 · 62.5 × 8" without one request per exercise.
+    // The last set is the set with the highest position in the newest session that has the exercise,
+    // in the same session order as GET /api/sessions. Sessions in the trash are left out.
     const { results } = await c.env.DB
-        .prepare("SELECT * FROM exercises ORDER BY id")
-        .all();
-    return c.json(results);
+        .prepare(`
+            SELECT exercises.*, last.day AS last_day, last.weight AS last_weight, last.reps AS last_reps
+            FROM exercises
+            LEFT JOIN (
+                SELECT
+                    sets.exercise_id, sessions.day, sets.weight, sets.reps,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY sets.exercise_id
+                        ORDER BY sessions.day DESC, sessions.id DESC, sets.position DESC
+                    ) AS row_number
+                FROM sets
+                JOIN sessions ON sessions.id = sets.session_id
+                WHERE sessions.deleted_at IS NULL
+            ) AS last ON last.exercise_id = exercises.id AND last.row_number = 1
+            ORDER BY exercises.id
+        `)
+        .all<ExerciseWithLast>();
+    return c.json(results.map(({ last_weight, last_reps, ...exercise }) => ({
+        ...exercise,
+        last_set: exercise.last_day === null ? null : { weight: last_weight, reps: last_reps },
+    })));
 });
 
 router.post("/", zValidator("json", createExerciseSchema), async (c) => {

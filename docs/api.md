@@ -71,6 +71,18 @@
 ### Sessions
 - Session rows include `deleted_at`. It is always `null` outside the trash, and the time the session was trashed inside it.
 
+### Last set of each exercise
+- `GET /api/exercises` returns each exercise with two extra fields, so the Exercises list does not need one request per exercise:
+  - `last_day`: the `day` of the newest session that has the exercise, in the same order as `GET /api/sessions`.
+  - `last_set`: `{ "weight": 62.5, "reps": 8 }`, the set of the exercise with the highest `position` in that session.
+- Both are `null` when the exercise has no sets. Sessions in the trash are left out.
+- They are computed from the sets on every request, not stored. The other exercise endpoints return exercise rows as they are, without them.
+
+```json
+{ "id": 1, "name": "Bench press", "category": "push", "weight_step": 2.5,
+  "last_day": "2026-12-05", "last_set": { "weight": 62.5, "reps": 8 } }
+```
+
 ### Sets of an exercise
 - `GET /api/exercises/:id/sets` returns each set with an extra `day` field, the `day` of its session, so the history of an exercise can be shown without fetching the sessions.
 - The other set endpoints return set rows as they are, without `day`.
@@ -93,7 +105,7 @@
 ### Trash
 - Only sessions can be moved to the trash. A session in the trash keeps its id and its sets.
 - Outside `/api/trash`, a session in the trash and its sets are treated as if they did not exist:
-  - `GET /api/sessions` and `GET /api/exercises/:id/sets` leave them out.
+  - `GET /api/sessions`, `GET /api/exercises/:id/sets` and the last set in `GET /api/exercises` leave them out.
   - The other endpoints return `404 Not Found` for them: `GET`, `PATCH` and `DELETE /api/sessions/:id`, `GET` and `POST /api/sessions/:id/sets`, and `PATCH` and `DELETE /api/sets/:id`.
 - `POST /api/trash/sessions/:id/restore` moves the session back with its sets unchanged and returns the restored session.
 - `DELETE /api/trash/sessions/:id` permanently deletes the session and its sets (`ON DELETE CASCADE`). This cannot be undone.

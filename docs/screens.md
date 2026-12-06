@@ -185,7 +185,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 
 ### Exercises
 - Grouped by category, each under a category chip with the number of exercises. `GET /api/exercises` returns exercises by id, so the frontend groups them.
-- One card per category, with a row per exercise, as on Sessions. Each row shows the name, "Last: Dec 5 · 62.5 × 8" (the day it was last done and the last set of that day) and a ›. An exercise with no sets shows "Not done yet". Only those exercises can be deleted.
+- One card per category, with a row per exercise, as on Sessions. Each row shows the name, "Last: Dec 5 · 62.5 × 8" (`last_day` and `last_set` from `GET /api/exercises`) and a ›. An exercise with no sets shows "Not done yet". Only those exercises can be deleted.
 - Tapping a card opens Exercise history. Renaming, recategorizing and deleting are done there, with Edit.
 - Add in the top bar opens an empty Exercise form.
 
@@ -291,6 +291,5 @@ Inter, with one text style per role. The same styles are used in light and dark.
 - Secondary text uses `text/secondary`. `text/muted` is only for placeholders and disabled text.
 
 ## Open Questions
-- **Last set of each exercise**: Exercises shows "Last: Dec 5 · 62.5 × 8" for every exercise. The API needs a new field or endpoint for it, so the list does not need one request per exercise.
 - **Offline queue**: Where are unsent sets kept (IndexedDB is the likely choice), and can a set be fixed or deleted while it is still "Not sent"?
 - **Paging**: If lists are ever loaded in pages, the counts must come from the API. See [Counts](#counts).

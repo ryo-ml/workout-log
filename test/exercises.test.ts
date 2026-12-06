@@ -23,6 +23,92 @@ describe("GET /api/exercises", () => {
             { name: "Bench Press", category: "push" },
         ]);
     });
+
+    it("returns null for last_day and last_set when the exercise has no sets", async () => {
+        const exercise = await insertExercise();
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toEqual([{ ...exercise, last_day: null, last_set: null }]);
+    });
+
+    it("returns the day and the last set of the newest session that has the exercise", async () => {
+        const exercise = await insertExercise();
+        const older = await insertSession({ day: "2026-12-01" });
+        const newer = await insertSession({ day: "2026-12-03" });
+        // Inserted last but with a day in between, so id order alone would pick it.
+        const middle = await insertSession({ day: "2026-12-02" });
+        await insertSet({ session_id: older.id, exercise_id: exercise.id, weight: 50 });
+        await insertSet({ session_id: middle.id, exercise_id: exercise.id, weight: 55 });
+        await insertSet({ session_id: newer.id, exercise_id: exercise.id, weight: 60, reps: 10 });
+        await insertSet({ session_id: newer.id, exercise_id: exercise.id, weight: 62.5, reps: 8 });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([
+            { id: exercise.id, last_day: "2026-12-03", last_set: { weight: 62.5, reps: 8 } },
+        ]);
+    });
+
+    it("picks the set with the highest position, not the latest inserted", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession();
+        await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 2, weight: 62.5 });
+        await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 1, weight: 60 });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([{ last_set: { weight: 62.5 } }]);
+    });
+
+    it("picks the later-created session when sessions share a day", async () => {
+        const exercise = await insertExercise();
+        const morning = await insertSession({ day: "2026-12-04" });
+        const evening = await insertSession({ day: "2026-12-04" });
+        await insertSet({ session_id: evening.id, exercise_id: exercise.id, weight: 70 });
+        await insertSet({ session_id: morning.id, exercise_id: exercise.id, weight: 65 });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([{ last_set: { weight: 70 } }]);
+    });
+
+    it("ignores the sets of other exercises in the same session", async () => {
+        const squat = await insertExercise({ name: "Squat" });
+        const lunge = await insertExercise({ name: "Lunge" });
+        const session = await insertSession();
+        await insertSet({ session_id: session.id, exercise_id: squat.id, weight: 100 });
+        await insertSet({ session_id: session.id, exercise_id: lunge.id, weight: 20 });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([
+            { id: squat.id, last_set: { weight: 100 } },
+            { id: lunge.id, last_set: { weight: 20 } },
+        ]);
+    });
+
+    it("leaves out the sets of sessions in the trash", async () => {
+        const exercise = await insertExercise();
+        const session = await insertSession({ day: "2026-12-01" });
+        const trashed = await insertSession({ day: "2026-12-03", deleted_at: TRASHED_AT });
+        await insertSet({ session_id: session.id, exercise_id: exercise.id, weight: 60 });
+        await insertSet({ session_id: trashed.id, exercise_id: exercise.id, weight: 80 });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([{ last_day: "2026-12-01", last_set: { weight: 60 } }]);
+    });
+
+    it("returns null when the only sets are in sessions in the trash", async () => {
+        const exercise = await insertExercise();
+        const trashed = await insertSession({ deleted_at: TRASHED_AT });
+        await insertSet({ session_id: trashed.id, exercise_id: exercise.id });
+
+        const res = await app.request("/api/exercises", {}, env);
+
+        expect(await res.json()).toMatchObject([{ last_day: null, last_set: null }]);
+    });
 });
 
 describe("POST /api/exercises", () => {
