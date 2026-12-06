@@ -12,10 +12,10 @@ router.get("/", async (c) => {
 });
 
 router.post("/", zValidator("json", createExerciseSchema), async (c) => {
-    const { name, category } = c.req.valid("json");
+    const { name, category, weight_step } = c.req.valid("json");
     const row = await c.env.DB
-        .prepare("INSERT INTO exercises (name, category) VALUES (?, ?) RETURNING *")
-        .bind(name, category)
+        .prepare("INSERT INTO exercises (name, category, weight_step) VALUES (?, ?, ?) RETURNING *")
+        .bind(name, category, weight_step)
         .first();
     return c.json(row, 201);
 });
@@ -26,15 +26,17 @@ router.patch(
     zValidator("json", updateExerciseSchema),
     async (c) => {
         const { id } = c.req.valid("param");
-        const { name, category } = c.req.valid("json");
+        const { name, category, weight_step } = c.req.valid("json");
         const row = await c.env.DB
             .prepare(`
                 UPDATE exercises
-                SET name = COALESCE(?, name), category = COALESCE(?, category)
+                SET name = COALESCE(?, name),
+                    category = COALESCE(?, category),
+                    weight_step = COALESCE(?, weight_step)
                 WHERE id = ?
                 RETURNING *
             `)
-            .bind(name ?? null, category ?? null, id)
+            .bind(name ?? null, category ?? null, weight_step ?? null, id)
             .first();
         if (!row) {
             return c.json({ error: "exercise not found" }, 404);

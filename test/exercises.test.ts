@@ -33,6 +33,25 @@ describe("POST /api/exercises", () => {
         expect(await res.json()).toMatchObject({ name: "Squat", category: "legs" });
     });
 
+    it("uses a weight step of 2.5 when weight_step is not given", async () => {
+        const res = await sendJson("POST", "/api/exercises", { name: "Squat", category: "legs" });
+
+        expect(await res.json()).toMatchObject({ weight_step: 2.5 });
+    });
+
+    it("saves the given weight step", async () => {
+        const res = await sendJson("POST", "/api/exercises", { name: "Incline DB Press", category: "push", weight_step: 2 });
+
+        expect(res.status).toBe(201);
+        expect(await res.json()).toMatchObject({ weight_step: 2 });
+    });
+
+    it("returns 400 when weight_step is not 1, 2, 2.5 or 5", async () => {
+        const res = await sendJson("POST", "/api/exercises", { name: "Squat", category: "legs", weight_step: 3 });
+
+        expect(res.status).toBe(400);
+    });
+
     it("returns 400 when name is empty", async () => {
         const res = await sendJson("POST", "/api/exercises", { name: "", category: "legs" });
 
@@ -53,7 +72,7 @@ describe("PATCH /api/exercises/:id", () => {
         const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { name: "Back Squat" });
 
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ id: exercise.id, name: "Back Squat", category: "legs" });
+        expect(await res.json()).toEqual({ id: exercise.id, name: "Back Squat", category: "legs", weight_step: 2.5 });
     });
 
     it("updates only the category and keeps the name", async () => {
@@ -62,7 +81,24 @@ describe("PATCH /api/exercises/:id", () => {
         const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { category: "pull" });
 
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ id: exercise.id, name: "Dip", category: "pull" });
+        expect(await res.json()).toEqual({ id: exercise.id, name: "Dip", category: "pull", weight_step: 2.5 });
+    });
+
+    it("updates only the weight step and keeps the other fields", async () => {
+        const exercise = await insertExercise({ name: "Leg Press", category: "legs" });
+
+        const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { weight_step: 5 });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ id: exercise.id, name: "Leg Press", category: "legs", weight_step: 5 });
+    });
+
+    it("keeps the weight step when other fields change", async () => {
+        const exercise = await insertExercise({ weight_step: 1 });
+
+        const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { name: "Goblet Squat" });
+
+        expect(await res.json()).toMatchObject({ weight_step: 1 });
     });
 
     it("saves the change to the database", async () => {
@@ -93,6 +129,14 @@ describe("PATCH /api/exercises/:id", () => {
         const exercise = await insertExercise();
 
         const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { category: "arms" });
+
+        expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when weight_step is not 1, 2, 2.5 or 5", async () => {
+        const exercise = await insertExercise();
+
+        const res = await sendJson("PATCH", `/api/exercises/${exercise.id}`, { weight_step: 0.5 });
 
         expect(res.status).toBe(400);
     });

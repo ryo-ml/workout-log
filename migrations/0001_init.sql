@@ -2,7 +2,8 @@
 CREATE TABLE exercises (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    category TEXT NOT NULL CHECK(category IN ('push', 'pull', 'legs'))
+    category TEXT NOT NULL CHECK(category IN ('push', 'pull', 'legs')),
+    weight_step REAL NOT NULL DEFAULT 2.5 CHECK(weight_step IN (1, 2, 2.5, 5))
 );
 
 CREATE TABLE sessions (

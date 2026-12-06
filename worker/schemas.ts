@@ -11,12 +11,21 @@ export const idParamSchema = z.object({
 const hasAnyField = (data: object) => Object.keys(data).length > 0;
 
 // exercises
-export const createExerciseSchema = z.object({
+// kg. How much the ± buttons change the weight. It depends on the equipment.
+const weightStep = z.literal([1, 2, 2.5, 5]);
+
+const exerciseFields = z.object({
     name: z.string().trim().min(1),
     category,
+    weight_step: weightStep,
 });
 
-export const updateExerciseSchema = createExerciseSchema
+export const createExerciseSchema = exerciseFields.extend({
+    weight_step: weightStep.default(2.5),
+});
+
+// Built from exerciseFields, not createExerciseSchema, so that PATCH does not reset weight_step to the default.
+export const updateExerciseSchema = exerciseFields
     .partial()
     .refine(hasAnyField, { error: "at least one field is required" });
 

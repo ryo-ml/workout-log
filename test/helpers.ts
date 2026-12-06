@@ -17,15 +17,16 @@ type Exercise = ExerciseInput & { id: number };
 
 /**
  * Inserts an exercise directly into the test DB, bypassing the API and its validation.
- * Defaults: name "Squat", category "legs".
+ * Defaults: name "Squat", category "legs", weight_step 2.5.
  */
 export async function insertExercise({
     name = "Squat",
     category = "legs",
+    weight_step = 2.5,
 }: Partial<ExerciseInput> = {}): Promise<Exercise> {
     const row = await env.DB
-        .prepare("INSERT INTO exercises (name, category) VALUES (?, ?) RETURNING *")
-        .bind(name, category)
+        .prepare("INSERT INTO exercises (name, category, weight_step) VALUES (?, ?, ?) RETURNING *")
+        .bind(name, category, weight_step)
         .first<Exercise>();
     if (!row) {
         throw new Error("insertExercise: INSERT returned no row");
