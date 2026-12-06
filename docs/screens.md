@@ -89,23 +89,10 @@ One screen per main purpose. Tasks that are small or must not take the user away
 | Settings | Sessions | Choose System, Light or Dark appearance |
 
 ### Transitions
-Only screens are shown. Sheets are opened from the screens listed in [Sheets](#sheets); the ones that lead to another screen are named in the arrow labels.
+How the screens and sheets lead to each other is drawn in [Flow](design/0-flow.png) (and on the Flow page in Figma). The rules below are not visible in the drawing.
 
-```mermaid
-flowchart LR
-    Sessions -- "tap a session" --> Session
-    Sessions -- "New session sheet" --> Session
-    Sessions -- "Continue today's session" --> Session
-    Session -- "Edit session sheet:<br>move to trash" --> Sessions
-    Sessions -- "Trash" --> Trash
-    Sessions <-- "tab bar" --> Exercises
-    Exercises -- "tap an exercise" --> History["Exercise history"]
-    History -- "Exercise form sheet:<br>delete" --> Exercises
-    History -- "tap a day" --> Session
-```
-
-- **Back**: Back (the header link or the browser) returns to the previous screen. These arrows are left out of the diagram.
-- **Closing a sheet**: Saving or canceling closes the sheet and returns to the screen it was opened from, except for the sheets in the diagram.
+- **Back**: Back (the header link or the browser) returns to the previous screen. It is not drawn.
+- **Closing a sheet**: Saving or canceling closes the sheet and returns to the screen it was opened from, except where the drawing shows an arrow to another screen.
 - **Adding an exercise during a workout**: When Exercise form is opened from Choose exercise, saving selects the new exercise for the next set and returns to Session.
 - **Trash**: Restoring or permanently deleting a session removes it from the list, and the user stays on Trash.
 
