@@ -176,7 +176,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 
 ### Session
 - **Today's sets**: one list in recorded order. Each row shows the number, the exercise, weight × reps and a ⌄ to open it.
-- **Notes** and a **Previous Push day ›** link follow the list. The link opens the Previous session sheet for the previous session with the same category, found from `GET /api/sessions`. The word "Push" follows the category of the session.
+- **Notes** and a **Previous Push day ›** link follow the list. Tapping the notes opens Edit session with the notes field focused. Without notes, the card reads "+ Add notes" in the accent color, so it is not mistaken for written notes. The link opens the Previous session sheet for the previous session with the same category, found from `GET /api/sessions`. The word "Push" follows the category of the session.
 - **Record panel** at the bottom:
   - The exercise for the next set, with Change, which opens Choose exercise.
   - "LAST TIME · NOV 28" and the sets of that exercise in the last session that had it. The set with the same number as the next set is bold.

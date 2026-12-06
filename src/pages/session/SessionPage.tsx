@@ -139,7 +139,7 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
     }, [loadLastTime]);
 
     // Sheets: Choose exercise, and Exercise form opened from it.
-    const [sheet, setSheet] = useState<"choose" | "new-exercise" | "edit-session" | "previous" | null>(null);
+    const [sheet, setSheet] = useState<"choose" | "new-exercise" | "edit-session" | "edit-notes" | "previous" | null>(null);
 
     // The set open for editing. Choose exercise and Exercise form then pick the exercise of this set, not the next one.
     const [draft, setDraft] = useState<EditDraft | null>(null);
@@ -325,12 +325,18 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                     />
                 )}
 
-                {session.notes && (
-                    <section className={styles.notes}>
-                        <h2 className={`text-label-caps ${styles.heading}`}>Notes</h2>
-                        <p className="card text-secondary">{session.notes}</p>
-                    </section>
-                )}
+                {/* Tapping the notes opens Edit session with the notes field focused. */}
+                <section className={styles.notes}>
+                    <h2 className={`text-label-caps ${styles.heading}`}>Notes</h2>
+                    <button
+                        type="button"
+                        className={`card text-body ${styles.notesCard} ${session.notes ? "" : styles.notesEmpty}`}
+                        aria-label={session.notes ? "Edit notes" : "Add notes"}
+                        onClick={() => setSheet("edit-notes")}
+                    >
+                        {session.notes || "+ Add notes"}
+                    </button>
+                </section>
 
                 {previous && (
                     <button type="button" className={`card ${styles.previous}`} onClick={() => setSheet("previous")}>
@@ -434,7 +440,8 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                 }}
             />
             <EditSessionSheet
-                open={sheet === "edit-session"}
+                open={sheet === "edit-session" || sheet === "edit-notes"}
+                focusNotes={sheet === "edit-notes"}
                 onClose={() => setSheet(null)}
                 session={session}
                 onSaved={(saved) => {

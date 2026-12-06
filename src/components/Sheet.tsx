@@ -8,7 +8,7 @@ const CLOSE_DISTANCE = 100;
  * A panel that slides up from the bottom. See "Sheets" in docs/screens.md.
  * Escape, a tap on the backdrop and dragging the top of the sheet down all call onClose, the same as Cancel.
  * The children are rendered only while the sheet is open, so their state starts fresh each time.
- * Mark a field with data-autofocus to focus it when the sheet opens.
+ * Mark a field with data-autofocus to focus it when the sheet opens, with the cursor at the end of its text.
  */
 export default function Sheet({ open, onClose, title, leading, trailing, children }: {
     open: boolean;
@@ -31,7 +31,12 @@ export default function Sheet({ open, onClose, title, leading, trailing, childre
             dialog.showModal();
             // showModal focuses the first button (Cancel). Focus the field marked data-autofocus instead,
             // or the sheet itself, so no button shows a focus ring when the sheet opens.
-            (dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog).focus();
+            const field = dialog.querySelector<HTMLElement>("[data-autofocus]");
+            (field ?? dialog).focus();
+            // A field that already has text gets the cursor at its end, ready to add more.
+            if (field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && field.type === "text")) {
+                field.setSelectionRange(field.value.length, field.value.length);
+            }
         } else if (!open && dialog.open) {
             dialog.close();
         }

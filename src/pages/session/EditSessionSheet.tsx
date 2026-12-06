@@ -9,8 +9,10 @@ import styles from "./EditSessionSheet.module.css";
  * Change the day, category or notes, or move the session to the trash.
  * Move to trash needs no confirmation, because the session can be restored from Trash.
  */
-export default function EditSessionSheet({ open, onClose, session, onSaved, onTrashed }: {
+export default function EditSessionSheet({ open, onClose, session, onSaved, onTrashed, focusNotes = false }: {
     open: boolean;
+    /** Opened by tapping the notes: the notes field gets the focus. */
+    focusNotes?: boolean;
     onClose: () => void;
     session: Session;
     onSaved: (session: Session) => void;
@@ -25,13 +27,14 @@ export default function EditSessionSheet({ open, onClose, session, onSaved, onTr
             leading={<button type="button" className="link" onClick={onClose}>Cancel</button>}
             trailing={<button type="submit" form={formId} className="link">Save</button>}
         >
-            <EditSessionForm id={formId} session={session} onSaved={onSaved} onTrashed={onTrashed} />
+            <EditSessionForm id={formId} session={session} onSaved={onSaved} onTrashed={onTrashed} focusNotes={focusNotes} />
         </Sheet>
     );
 }
 
-function EditSessionForm({ id, session, onSaved, onTrashed }: {
+function EditSessionForm({ id, session, onSaved, onTrashed, focusNotes }: {
     id: string;
+    focusNotes: boolean;
     session: Session;
     onSaved: (session: Session) => void;
     onTrashed: () => void;
@@ -93,6 +96,7 @@ function EditSessionForm({ id, session, onSaved, onTrashed }: {
                     value={notes}
                     placeholder="Add notes"
                     rows={3}
+                    data-autofocus={focusNotes ? true : undefined}
                     onChange={(e) => setNotes(e.target.value)}
                 />
             </label>
