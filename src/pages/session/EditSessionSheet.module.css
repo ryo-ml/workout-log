@@ -1,0 +1,32 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.input {
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-bg);
+}
+
+.notes {
+    padding: 12px 14px;
+    resize: vertical;
+}
+
+.input::placeholder {
+    color: var(--text-muted);
+}
+
+.error {
+    color: var(--danger-text);
+}

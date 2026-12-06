@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, api } from "../../api/client.ts";
 import type { Exercise, ExerciseWithLast, Session, WorkoutSet } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
@@ -7,13 +7,15 @@ import ExerciseFormSheet from "../../components/ExerciseFormSheet.tsx";
 import { CloudOffIcon } from "../../components/icons.tsx";
 import StatusMessage from "../../components/StatusMessage.tsx";
 import { formatDay, toDay } from "../../lib/dates.ts";
-import { formatSet } from "../../lib/format.ts";
 import { lastTimeSets } from "../../lib/lastTime.ts";
 import { useOnline } from "../../lib/useOnline.ts";
 import { useDelayedFlag, useLoad } from "../../lib/useLoad.ts";
 import ChooseExerciseSheet from "./ChooseExerciseSheet.tsx";
+import EditSessionSheet from "./EditSessionSheet.tsx";
+import PreviousSessionSheet from "./PreviousSessionSheet.tsx";
 import RecordPanel, { type LastTime } from "./RecordPanel.tsx";
-import { useSessionSets, type SetItem } from "./useSessionSets.ts";
+import SetList, { type EditDraft } from "./SetList.tsx";
+import { UNDO_MS, useSessionSets, type SetItem } from "./useSessionSets.ts";
 import styles from "./SessionPage.module.css";
 
 /** How long the new row is highlighted and Record set shows "Set N recorded". */
@@ -61,14 +63,16 @@ export default function SessionPage() {
     );
 }
 
-function SessionView({ session, initialSets, initialExercises }: {
+function SessionView({ session: initialSession, initialSets, initialExercises }: {
     session: Session;
     initialSets: WorkoutSet[];
     initialExercises: ExerciseWithLast[];
 }) {
     const online = useOnline();
+    const navigate = useNavigate();
+    const [session, setSession] = useState(initialSession);
     const [exercises, setExercises] = useState(initialExercises);
-    const { items, record, retry } = useSessionSets(session.id, initialSets);
+    const { items, record, retry, edit, remove, undoRemove, move, notice, clearNotice } = useSessionSets(session.id, initialSets);
     const exerciseById = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
 
     // The next set starts with the exercise, weight and reps of the last set in the session.
@@ -134,7 +138,53 @@ function SessionView({ session, initialSets, initialExercises }: {
     }, [loadLastTime]);
 
     // Sheets: Choose exercise, and Exercise form opened from it.
-    const [sheet, setSheet] = useState<"choose" | "new-exercise" | null>(null);
+    const [sheet, setSheet] = useState<"choose" | "new-exercise" | "edit-session" | "previous" | null>(null);
+
+    // The set open for editing. Choose exercise and Exercise form then pick the exercise of this set, not the next one.
+    const [draft, setDraft] = useState<EditDraft | null>(null);
+    const commitDraft = () => {
+        if (!draft) return;
+        const item = items.find((i) => i.key === draft.key);
+        if (item && (item.exercise_id !== draft.exercise_id || item.weight !== draft.weight || item.reps !== draft.reps)) {
+            edit(draft.key, { exercise_id: draft.exercise_id, weight: draft.weight, reps: draft.reps });
+        }
+        setDraft(null);
+    };
+    const openSet = (key: string) => {
+        commitDraft();
+        const item = items.find((i) => i.key === key);
+        if (item) setDraft({ key, exercise_id: item.exercise_id, weight: item.weight, reps: item.reps });
+    };
+
+    // Undo toast for the last deleted set.
+    const [undo, setUndo] = useState<{ key: string; number: number } | null>(null);
+    const deleteSet = (key: string) => {
+        if (draft?.key === key) setDraft(null);
+        remove(key);
+        setUndo({ key, number: items.findIndex((i) => i.key === key) + 1 });
+    };
+    useEffect(() => {
+        if (!undo) return;
+        const timer = setTimeout(() => setUndo(null), UNDO_MS);
+        return () => clearTimeout(timer);
+    }, [undo]);
+    useEffect(() => {
+        if (!notice) return;
+        const timer = setTimeout(clearNotice, UNDO_MS);
+        return () => clearTimeout(timer);
+    }, [notice, clearNotice]);
+
+    // The previous session with the same category, for the Previous link. The list is newest first.
+    const [sessions, setSessions] = useState<Session[] | null>(null);
+    useEffect(() => {
+        api.sessions.list().then(setSessions, () => setSessions(null));
+    }, []);
+    const previous = useMemo(() => {
+        if (!sessions) return null;
+        const index = sessions.findIndex((s) => s.id === session.id);
+        const older = index === -1 ? sessions.filter((s) => s.day < session.day) : sessions.slice(index + 1);
+        return older.find((s) => s.category === session.category) ?? null;
+    }, [sessions, session]);
     const doneToday = useMemo(() => {
         const latest = new Map<number, SetItem>();
         for (const item of items) {
@@ -217,7 +267,7 @@ function SessionView({ session, initialSets, initialExercises }: {
                     <span className="text-headline">{formatDay(session.day)}</span>
                     <CategoryChip category={session.category} />
                 </span>
-                <span />
+                <button type="button" className={`link ${styles.edit}`} onClick={() => setSheet("edit-session")}>Edit</button>
             </header>
 
             {!online && (
@@ -242,18 +292,20 @@ function SessionView({ session, initialSets, initialExercises }: {
                         No sets yet. Choose an exercise below and record your first set.
                     </p>
                 ) : (
-                    <ol className="card">
-                        {items.map((item, index) => (
-                            <SetRow
-                                key={item.key}
-                                item={item}
-                                number={index + 1}
-                                name={exerciseById.get(item.exercise_id)?.name ?? "Unknown exercise"}
-                                highlighted={item.key === highlightKey}
-                                onRetry={() => retry(item.key)}
-                            />
-                        ))}
-                    </ol>
+                    <SetList
+                        items={items}
+                        exerciseById={exerciseById}
+                        highlightKey={highlightKey}
+                        draft={draft}
+                        onOpen={openSet}
+                        onDraft={(values) => setDraft((current) => (current ? { ...current, ...values } : current))}
+                        onDone={commitDraft}
+                        onDelete={deleteSet}
+                        onRetry={retry}
+                        onChangeExercise={() => setSheet("choose")}
+                        onMove={move}
+                        canReorder={items.every((i) => i.status === "saved")}
+                    />
                 )}
 
                 {session.notes && (
@@ -262,10 +314,33 @@ function SessionView({ session, initialSets, initialExercises }: {
                         <p className="card text-secondary">{session.notes}</p>
                     </section>
                 )}
+
+                {previous && (
+                    <button type="button" className={`link ${styles.previous}`} onClick={() => setSheet("previous")}>
+                        Previous {session.category[0].toUpperCase()}{session.category.slice(1)} day ›
+                    </button>
+                )}
             </main>
 
             <div className={styles.bottom} ref={panelRef}>
-                {jumpTo && (
+                {(undo || notice) && (
+                    <div className={`text-body ${styles.toast}`} role="status">
+                        {notice ?? `Set ${undo!.number} deleted`}
+                        {!notice && undo && (
+                            <button
+                                type="button"
+                                className={styles.undo}
+                                onClick={() => {
+                                    undoRemove(undo.key);
+                                    setUndo(null);
+                                }}
+                            >
+                                Undo
+                            </button>
+                        )}
+                    </div>
+                )}
+                {jumpTo && !undo && !notice && (
                     <button
                         type="button"
                         className={`text-label ${styles.jump}`}
@@ -277,7 +352,7 @@ function SessionView({ session, initialSets, initialExercises }: {
                         ↓ Set {jumpTo.number}
                     </button>
                 )}
-                <RecordPanel
+                {!draft && <RecordPanel
                     exercise={exercise}
                     lastTime={exerciseId === null ? { status: "none" } : lastTimes[exerciseId] ?? { status: "loading" }}
                     nextNumber={setsOfExercise}
@@ -295,7 +370,7 @@ function SessionView({ session, initialSets, initialExercises }: {
                     onRecord={recordSet}
                     feedback={feedback}
                     disabled={false}
-                />
+                />}
             </div>
 
             <ChooseExerciseSheet
@@ -304,9 +379,10 @@ function SessionView({ session, initialSets, initialExercises }: {
                 exercises={exercises}
                 doneToday={doneToday}
                 sessionCategory={session.category}
-                selectedId={exerciseId}
+                selectedId={draft ? draft.exercise_id : exerciseId}
                 onSelect={(id) => {
-                    chooseExercise(id);
+                    if (draft) setDraft({ ...draft, exercise_id: id });
+                    else chooseExercise(id);
                     setSheet(null);
                 }}
                 onNewExercise={() => setSheet("new-exercise")}
@@ -318,39 +394,35 @@ function SessionView({ session, initialSets, initialExercises }: {
                 onSaved={(created: Exercise) => {
                     // The new exercise is selected for the next set. See "Adding an exercise during a workout".
                     setExercises((current) => [...current, { ...created, last_day: null, last_set: null }]);
-                    setExerciseId(created.id);
-                    touched.current = false;
                     setLastTimes((current) => ({ ...current, [created.id]: { status: "none" } }));
+                    if (draft) {
+                        setDraft({ ...draft, exercise_id: created.id });
+                    } else {
+                        setExerciseId(created.id);
+                        touched.current = false;
+                    }
                     setSheet(null);
                 }}
             />
+            <EditSessionSheet
+                open={sheet === "edit-session"}
+                onClose={() => setSheet(null)}
+                session={session}
+                onSaved={(saved) => {
+                    setSession(saved);
+                    setSheet(null);
+                }}
+                onTrashed={() => navigate("/")}
+            />
+            {previous && (
+                <PreviousSessionSheet
+                    open={sheet === "previous"}
+                    onClose={() => setSheet(null)}
+                    session={previous}
+                    exerciseById={exerciseById}
+                />
+            )}
         </div>
-    );
-}
-
-function SetRow({ item, number, name, highlighted, onRetry }: {
-    item: SetItem;
-    number: number;
-    name: string;
-    highlighted: boolean;
-    onRetry: () => void;
-}) {
-    return (
-        <li data-key={item.key} className={`${styles.row} ${highlighted ? styles.highlighted : ""}`}>
-            <span className={`text-secondary ${styles.number}`}>{number}</span>
-            <span className={styles.rowText}>
-                <span className={`text-body ${styles.exerciseName}`}>{name}</span>
-                {item.status === "unsent" && (
-                    <span className={`text-secondary ${styles.unsent}`}>Not sent</span>
-                )}
-                {item.status === "failed" && (
-                    <button type="button" className={`text-secondary ${styles.failed}`} onClick={onRetry}>
-                        Not saved · Retry
-                    </button>
-                )}
-            </span>
-            <span className={`text-body ${styles.set}`}>{formatSet(item)}</span>
-        </li>
     );
 }
 

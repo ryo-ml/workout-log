@@ -30,13 +30,14 @@ export class ApiError extends Error {
     }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, init?: { keepalive?: boolean }): Promise<T> {
     let res: Response;
     try {
         res = await fetch(`/api${path}`, {
             method,
             headers: body === undefined ? undefined : { "content-type": "application/json" },
             body: body === undefined ? undefined : JSON.stringify(body),
+            keepalive: init?.keepalive,
         });
     } catch (error) {
         throw new ApiError(0, error instanceof Error ? error.message : "network error");
@@ -76,7 +77,8 @@ export const api = {
     },
     sets: {
         update: (id: number, body: UpdateSet) => request<WorkoutSet>("PATCH", `/sets/${id}`, body),
-        delete: (id: number) => request<void>("DELETE", `/sets/${id}`),
+        /** keepalive: the delete is also sent when the page is closing. See useSessionSets. */
+        delete: (id: number) => request<void>("DELETE", `/sets/${id}`, undefined, { keepalive: true }),
     },
     trash: {
         list: () => request<Session[]>("GET", "/trash/sessions"),

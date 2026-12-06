@@ -6,7 +6,7 @@ import styles from "./NumberStepper.module.css";
  * A label, then −, the value and +. Tapping the value opens the keypad.
  * See "Entering weight and reps" in docs/screens.md.
  */
-export default function NumberStepper({ label, hint, value, onChange, step, min, decimal, disabled }: {
+export default function NumberStepper({ label, hint, value, onChange, step, min, decimal, disabled, compact }: {
     label: string;
     /** Under the label, such as "± 2.5 kg". */
     hint?: string;
@@ -17,6 +17,8 @@ export default function NumberStepper({ label, hint, value, onChange, step, min,
     /** Weight takes decimals; reps are whole numbers. */
     decimal: boolean;
     disabled?: boolean;
+    /** 48 × 48 buttons, for editing a set in the list, where the row is narrower. */
+    compact?: boolean;
 }) {
     // The text being typed. null while the field is not being edited.
     const [draft, setDraft] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export default function NumberStepper({ label, hint, value, onChange, step, min,
             </div>
             <button
                 type="button"
-                className={`btn btn-secondary ${styles.button}`}
+                className={`btn btn-secondary ${styles.button} ${compact ? styles.compact : ""}`}
                 aria-label={`Decrease ${label.toLowerCase()}`}
                 disabled={disabled || value <= min}
                 onClick={() => change(-step)}
@@ -70,7 +72,7 @@ export default function NumberStepper({ label, hint, value, onChange, step, min,
             />
             <button
                 type="button"
-                className={`btn btn-secondary ${styles.button}`}
+                className={`btn btn-secondary ${styles.button} ${compact ? styles.compact : ""}`}
                 aria-label={`Increase ${label.toLowerCase()}`}
                 disabled={disabled}
                 onClick={() => change(step)}

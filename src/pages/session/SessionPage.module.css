@@ -128,3 +128,36 @@
     border-radius: 7px;
     background: var(--border-default);
 }
+
+.edit {
+    justify-self: end;
+}
+
+.previous {
+    display: block;
+    margin-top: 16px;
+    padding: 8px 4px;
+}
+
+/* Inverted: light text on dark in light mode, dark text on light in dark mode. */
+.toast {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 12px;
+    background: var(--text-primary);
+    color: var(--surface-card);
+}
+
+.undo {
+    padding: 8px 12px;
+    font-weight: 600;
+    color: inherit;
+}

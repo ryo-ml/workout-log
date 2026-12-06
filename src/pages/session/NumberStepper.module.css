@@ -20,6 +20,11 @@
     font-weight: 500;
 }
 
+.compact {
+    flex-basis: 48px;
+    width: 48px;
+}
+
 .button:disabled {
     opacity: 0.4;
 }
