@@ -37,6 +37,8 @@
     /* Elevation */
     --shadow-card: 0 1px 2px rgb(15 23 41 / 5%), 0 6px 16px rgb(15 23 41 / 6%);
     --shadow-bottom-bar: 0 -4px 16px rgb(0 0 0 / 8%);
+    --shadow-segment: 0 1px 3px rgb(15 23 41 / 12%);
+    --segment-selected: var(--surface-card);
 
     /* Shape */
     --radius-card: 16px;
@@ -74,6 +76,8 @@
     /* Cards are lighter than the background instead of using shadows, which do not show on dark. */
     --shadow-card: none;
     --shadow-bottom-bar: none;
+    --shadow-segment: none;
+    --segment-selected: var(--accent-subtle);
 }
 
 /* Text styles. One class per Figma text style. */

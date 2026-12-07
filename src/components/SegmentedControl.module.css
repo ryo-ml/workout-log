@@ -18,8 +18,10 @@
     cursor: pointer;
 }
 
+/* Like the iOS segmented control: a raised thumb on the track. On dark, a tinted thumb, since a shadow does not show. */
 .selected {
-    background: var(--accent-subtle);
+    background: var(--segment-selected);
+    box-shadow: var(--shadow-segment);
     color: var(--accent-text);
     font-weight: 600;
 }

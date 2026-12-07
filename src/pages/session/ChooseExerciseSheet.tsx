@@ -5,7 +5,7 @@ import { CheckIcon, PlusIcon, SearchIcon } from "../../components/icons.tsx";
 import Sheet from "../../components/Sheet.tsx";
 import { categories } from "../../lib/categories.ts";
 import { formatShortDay } from "../../lib/dates.ts";
-import { formatSet, formatSetShort } from "../../lib/format.ts";
+import { formatSetShort } from "../../lib/format.ts";
 import styles from "./ChooseExerciseSheet.module.css";
 
 /**
@@ -61,7 +61,7 @@ function ExerciseList({ exercises, doneToday, sessionCategory, selectedId, onSel
         return {
             done: doneToday.flatMap((d) => {
                 const exercise = byId.get(d.exerciseId);
-                return exercise && matches(exercise) ? [{ exercise, detail: `${formatSet(d.last)} last` }] : [];
+                return exercise && matches(exercise) ? [{ exercise, detail: `Last: Today · ${formatSetShort(d.last)}` }] : [];
             }),
             byCategory: order.map((category) => ({
                 category,
