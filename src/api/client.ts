@@ -14,7 +14,8 @@ import type {
 
 /**
  * A request that did not succeed.
- * status is the HTTP status, or 0 when the request did not reach the server (offline, DNS, etc.).
+ * status is the HTTP status, or 0 when the request did not reach the server (offline, DNS, etc.)
+ * or the access token could not be obtained.
  */
 export class ApiError extends Error {
     readonly status: number;
@@ -30,12 +31,26 @@ export class ApiError extends Error {
     }
 }
 
+/** Returns the access token for the API. null until set after login. */
+let getToken: (() => Promise<string | undefined>) | null = null;
+
+/** Set once after login. Every request then sends the token as "Authorization: Bearer ...". */
+export function setTokenGetter(fn: () => Promise<string | undefined>) {
+    getToken = fn;
+}
+
 async function request<T>(method: string, path: string, body?: unknown, init?: { keepalive?: boolean }): Promise<T> {
     let res: Response;
     try {
+        const headers: Record<string, string> = {};
+        if (body !== undefined) headers["content-type"] = "application/json";
+        // Inside the try: a token that cannot be renewed (e.g. offline) fails like a network error.
+        const token = await getToken?.();
+        if (token) headers.authorization = `Bearer ${token}`;
+
         res = await fetch(`/api${path}`, {
             method,
-            headers: body === undefined ? undefined : { "content-type": "application/json" },
+            headers,
             body: body === undefined ? undefined : JSON.stringify(body),
             keepalive: init?.keepalive,
         });
