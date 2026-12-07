@@ -12,60 +12,21 @@ Snapshots of the Figma design as of 2026-12-07 are in [design/](design/). The Fi
 | [Empty states](design/5-empty-states.png) | Each screen with nothing in it yet |
 | [Dark mode](design/6-dark-mode.png) | The main screens and sheets in dark |
 
-## Use Cases
-What the app is used for, grouped by where it is used. Frequency: ★★★ many times per workout, ★★ once per workout or day, ★ occasionally.
+Requirements (use cases, the primary task, what is out of scope) are in [requirements.md](requirements.md). This document describes how the screens meet them.
 
-### At the gym, during a workout (smartphone)
-| Task | Frequency | Notes |
-|---|---|---|
-| Start today's session (day, category) | ★★ | `day` defaults to today |
-| Record a set (exercise, weight, reps) | ★★★ | The main task. See [Primary Task](#primary-task) |
-| See what was done for this exercise last time | ★★★ | Weight and reps of the previous session, to decide today's weight |
-| Fix a set entered by mistake (weight, reps, exercise) | ★★ | |
-| Delete a set entered by mistake | ★★ | |
-| Reorder sets | ★ | When sets were entered in the wrong order |
-| Write notes for the session | ★★ | e.g. condition, sleep |
-| Add an exercise that is not registered yet | ★ | Without leaving the session |
+## Recording a set
+How the screens meet the [requirements for recording a set](requirements.md#primary-task-recording-a-set).
 
-### After a workout, at home (smartphone or PC)
-| Task | Frequency | Notes |
-|---|---|---|
-| Look back at past sessions | ★★ | Newest first |
-| See the history of an exercise | ★★ | How weight and reps changed over time |
-| Fix the day, category or notes of a session | ★ | |
-
-### Occasionally
-| Task | Frequency | Notes |
-|---|---|---|
-| Add, rename or recategorize exercises | ★ | |
-| Delete an exercise that is no longer used | ★ | Only possible when no set uses it (409) |
-| Move a session to the trash | ★ | |
-| Restore a session from the trash, or delete it permanently | ★ | |
-
-### Out of scope (for now)
-- Rest timer between sets
-- Workout templates or plans
-- Charts of the history (a list first, charts later if needed)
-- Multiple users
-
-## Primary Task
-Recording a set during a workout is by far the most frequent task, done dozens of times per session, on a smartphone, between sets. The design is centered on making it fast and hard to get wrong.
-
-### Requirements
-- **Few taps**: Recording the next set of the same exercise takes two taps when nothing changes: Record set opens the Record set sheet with the values of the last set, and Record set in the sheet records it. The rest between sets is 1–3 minutes, so one tap more than a fixed panel is acceptable for a list that gets the whole screen.
-- **Prefilled values**: The form starts with the exercise, weight and reps of the last set in the session. When another exercise is chosen, the form takes the weight and reps of that exercise's latest set in this session. For the first set of an exercise, it starts with the values from the last session that had that exercise.
-- **Easy adjustment**: Weight changes in the weight step of the exercise (1, 2, 2.5 or 5 kg, 2.5 kg by default) and reps in steps of ±1 with buttons, so the keyboard is rarely needed for small changes. See [Weight step](#weight-step).
-- **Direct input**: Weight and reps can also be typed in directly, for larger changes or values off the ±2.5 kg steps. Weight opens a decimal keypad (e.g. 62.5, 18.75) and reps a number keypad.
-- **Large targets**: The record button and the ± buttons are large enough to tap reliably with one thumb.
-- **Hard to mix up**: Weight and reps are in two rows, one above the other, with − and + at the two ends of each row. No two ± buttons sit next to each other.
-- **Last time at a glance**: The sets of the previous session for the current exercise are shown next to the form, or "No previous session" when there is none. Not "First time": the exercise may already have sets today.
-- **Easy undo**: A set recorded by mistake can be fixed or deleted right away from the list of today's sets.
-- **One screen**: Starting a session leads straight to the screen where sets are recorded. Recording never needs a screen change.
-- **Weak signal**: A set recorded without a connection is kept on the phone and sent later, so recording never waits for the network. See [Offline and failed sets](#offline-and-failed-sets).
-
-### Open questions
-- Should switching to another exercise in the middle of a session (supersets, alternating exercises) be as easy as recording the same one?
-- For bodyweight exercises (weight 0), should the weight field be hidden?
+- **Two taps**: Record set opens the Record set sheet with the values of the last set, and Record set in the sheet records it. That is one tap more than a panel fixed under the list, accepted so the list gets the whole screen.
+- **Prefilled values**: The sheet starts with the exercise, weight and reps of the last set in the session. When another exercise is chosen, it takes the weight and reps of that exercise's latest set in this session. For the first set of an exercise, it starts with the values from the last session that had that exercise.
+- **Steppers**: Weight changes by the weight step of the exercise (1, 2, 2.5 or 5 kg, 2.5 kg by default) and reps by 1, with − and + buttons. Holding a button repeats. See [Weight step](#weight-step).
+- **Keypads**: Tapping the value opens a decimal keypad for weight and a number keypad for reps.
+- **Targets**: Record set and the − and + buttons are at least 48 pt, and Record set spans the width of the sheet.
+- **Layout**: Weight and reps are in two rows, one above the other, with − and + at the two ends of each row. No two buttons of different rows sit next to each other.
+- **Last time**: The sheet shows the sets of the previous session for the exercise, with the set of the next number in bold, or "No previous session" when there is none. Not "First time": the exercise may already have sets today.
+- **Undo**: A set can be opened in the list right away to fix it, or swiped to delete it with Undo.
+- **One screen**: Starting a session leads straight to Session, and recording happens in a sheet on top of it.
+- **Weak signal**: A set recorded without a connection is added to the list at once and sent later. See [Offline and failed sets](#offline-and-failed-sets).
 
 ## Screens
 One screen per main purpose. Tasks that are small or must not take the user away from the current screen open as a sheet (a panel that slides up from the bottom) on top of it instead of a separate screen.

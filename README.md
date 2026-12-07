@@ -1,75 +1,38 @@
-# React + TypeScript + Vite
+# Workout log
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A personal log of strength training, made for recording sets on an iPhone between sets. It records each set (exercise, weight and reps) and shows what was done last time, to decide the weight for today.
 
-Currently, two official plugins are available:
+## Documents
+| Document | Contents |
+|---|---|
+| [Requirements](docs/requirements.md) | What the app is for: use cases, the primary task, non-functional requirements, what is out of scope |
+| [Screens](docs/screens.md) | How the screens meet the requirements, with snapshots of the Figma design |
+| [API](docs/api.md) | Endpoints, request and response bodies, behaviors |
+| [Database](docs/database.md) | Tables, indexes and design principles |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The Figma file is the source of truth for the design. Change the design there first, then the code.
 
-## React Compiler
+## Stack
+- **Frontend**: React, React Router and Vite, styled with CSS modules
+- **Backend**: Cloudflare Workers with Hono, validated with Zod
+- **Database**: Cloudflare D1 (SQLite), migrations in [migrations/](migrations/)
+- **Tests**: Vitest, the API in the Workers runtime and the UI in jsdom
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The frontend and the API are served by one Worker: `/api/*` goes to the Worker, everything else to the built frontend.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+## Development
+```sh
+npm install
+npx wrangler d1 migrations apply workout-log-db --local   # first time, and after adding a migration
+npm run dev            # http://localhost:5173, with the API and a local D1
+npm test               # all tests
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+To open the app on a phone on the same network, run `npm run dev -- --host` and open the address it prints. Plain HTTP on the LAN is not a secure context, so browser APIs such as `crypto.randomUUID` and service workers are not available there; they are on localhost and in production.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Deployment
+`npm run deploy` builds the frontend and deploys the Worker with Wrangler.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+## Licenses
+Third-party code and assets are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
