@@ -24,6 +24,8 @@ let choice = readChoice();
 function apply() {
     const dark = choice === "dark" || (choice === "system" && darkQuery.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    // The browser bar on phones: --bg-tint of each theme in tokens.css.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121212" : "#f3f7ff");
 }
 
 darkQuery.addEventListener("change", () => {

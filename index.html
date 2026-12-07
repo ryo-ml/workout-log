@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- iOS does not use SVG icons; it rounds the corners of this square itself. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The browser bar takes the page background. Set to the dark value below when the theme is dark. -->
+    <meta name="theme-color" content="#f3f7ff" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Workout log</title>
     <script>
@@ -15,6 +19,7 @@
         } catch (e) {}
         var dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#121212" : "#f3f7ff";
       })();
     </script>
   </head>
