@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 import { api } from "../../api/client.ts";
 import type { Session } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
@@ -10,6 +9,7 @@ import { categoryLabels } from "../../lib/categories.ts";
 import { formatDay, formatShortDay, toDay } from "../../lib/dates.ts";
 import { useDelayedFlag, useLoad } from "../../lib/useLoad.ts";
 import styles from "./TrashPage.module.css";
+import BackLink from "../../components/BackLink.tsx";
 
 const loadTrash = () => api.trash.list();
 
@@ -56,7 +56,7 @@ export default function TrashPage() {
     return (
         <>
             <nav className={styles.topBar}>
-                <Link to="/" className="link">‹ Sessions</Link>
+                <BackLink to="/" label="Sessions" />
             </nav>
 
             <header className={styles.title}>

@@ -1,0 +1,7 @@
+.back {
+    gap: 2px;
+    /* The chevron has empty space on its left; pull it in so it lines up with the content below. */
+    margin-left: -6px;
+    font-size: 17px;
+    font-weight: 400;
+}

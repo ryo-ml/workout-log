@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { api } from "../../api/client.ts";
 import type { Category } from "../../api/types.ts";
 import CategoryPicker from "../../components/CategoryPicker.tsx";
+import DayField from "../../components/DayField.tsx";
 import Sheet from "../../components/Sheet.tsx";
 import { nextCategory } from "../../lib/categories.ts";
 import { toDay } from "../../lib/dates.ts";
@@ -54,17 +55,10 @@ function NewSessionForm({ initialCategory }: { initialCategory: Category }) {
                 void start();
             }}
         >
-            <label className={styles.field}>
-                <span className="text-label-caps">Day</span>
-                <input
-                    type="date"
-                    className={`text-body ${styles.input}`}
-                    value={day}
-                    max={toDay()}
-                    required
-                    onChange={(e) => setDay(e.target.value)}
-                />
-            </label>
+            <div className={styles.field}>
+                <span className="text-label-caps" id="new-session-day">Day</span>
+                <DayField value={day} onChange={setDay} max={toDay()} labelledBy="new-session-day" />
+            </div>
 
             <div className={styles.field}>
                 <span className="text-label-caps" id="new-session-category">Category</span>
@@ -73,7 +67,7 @@ function NewSessionForm({ initialCategory }: { initialCategory: Category }) {
 
             {error && <p className={`text-secondary ${styles.error}`} role="alert">{error}</p>}
 
-            <button type="submit" className="btn btn-primary text-button" disabled={saving || !day}>
+            <button type="submit" className="btn btn-primary text-button" disabled={saving}>
                 Start session
             </button>
         </form>

@@ -93,3 +93,58 @@ export const CompassIcon = (props: IconProps) => (
         <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
     </Icon>
 );
+
+export const ChevronDownIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="m6 9 6 6 6-6" />
+    </Icon>
+);
+
+export const SearchIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+    </Icon>
+);
+
+export const PlusIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="M5 12h14M12 5v14" />
+    </Icon>
+);
+
+export const CheckIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="M20 6 9 17l-5-5" />
+    </Icon>
+);
+
+export const MinusIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="M5 12h14" />
+    </Icon>
+);
+
+export const ChevronUpIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="m18 15-6-6-6 6" />
+    </Icon>
+);
+
+export const ChevronLeftIcon = (props: IconProps) => (
+    <Icon {...props}>
+        <path d="m15 18-6-6 6-6" />
+    </Icon>
+);
+
+/** Six dots, for dragging a row. Filled, unlike the other icons. */
+export const GripIcon = (props: IconProps) => (
+    <Icon {...props} fill="currentColor" stroke="none">
+        <circle cx="9" cy="5" r="1.5" />
+        <circle cx="9" cy="12" r="1.5" />
+        <circle cx="9" cy="19" r="1.5" />
+        <circle cx="15" cy="5" r="1.5" />
+        <circle cx="15" cy="12" r="1.5" />
+        <circle cx="15" cy="19" r="1.5" />
+    </Icon>
+);

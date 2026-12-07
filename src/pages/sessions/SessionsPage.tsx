@@ -69,7 +69,7 @@ export default function SessionsPage() {
                             <h2 className={`text-label-caps ${styles.month}`}>
                                 {formatMonth(items[0].day)} · {items.length}
                             </h2>
-                            <ul className="card">
+                            <ul className="card card-list">
                                 {items.map((session) => (
                                     <li key={session.id}>
                                         <SessionRow session={session} isToday={session.day === today} />
@@ -138,7 +138,7 @@ function Placeholder() {
             <div className={styles.month}>
                 <div className={styles.bar} style={{ width: 120 }} />
             </div>
-            <div className="card">
+            <div className="card card-list">
                 {Array.from({ length: 6 }, (_, i) => (
                     <div key={i} className={styles.row}>
                         <div className={styles.rowText}>

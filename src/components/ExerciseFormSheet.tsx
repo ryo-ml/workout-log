@@ -137,7 +137,7 @@ function ExerciseForm({ id, initialCategory, exercise, onSaved, onDeleted, onVal
                             <div>
                                 <p className={`text-body ${styles.refusedTitle}`}>Can't delete this exercise</p>
                                 <p className="text-secondary">
-                                    Sets use it, including sets of sessions in the trash. Delete those sets first.
+                                    It is used by recorded sets, including sets of sessions in the trash. Delete those sessions first, or keep the exercise.
                                 </p>
                             </div>
                         </div>

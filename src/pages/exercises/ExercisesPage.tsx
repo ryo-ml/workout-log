@@ -4,7 +4,7 @@ import { api } from "../../api/client.ts";
 import type { ExerciseWithLast } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
 import ExerciseFormSheet from "../../components/ExerciseFormSheet.tsx";
-import { ChevronRightIcon, CloudOffIcon, DumbbellIcon } from "../../components/icons.tsx";
+import { ChevronRightIcon, CloudOffIcon, DumbbellIcon, PlusIcon } from "../../components/icons.tsx";
 import StatusMessage from "../../components/StatusMessage.tsx";
 import { categories } from "../../lib/categories.ts";
 import { formatShortDay } from "../../lib/dates.ts";
@@ -37,7 +37,10 @@ export default function ExercisesPage() {
         <>
             <nav className={styles.topBar}>
                 <span />
-                <button type="button" className="link" onClick={() => setFormOpen(true)}>+ Add</button>
+                <button type="button" className={`link ${styles.add}`} onClick={() => setFormOpen(true)}>
+                    <PlusIcon size={20} />
+                    Add
+                </button>
             </nav>
 
             <header className={styles.title}>
@@ -79,7 +82,7 @@ export default function ExercisesPage() {
                                 <CategoryChip category={category} />
                                 <span className="text-label-caps">{items.length}</span>
                             </h2>
-                            <ul className="card">
+                            <ul className="card card-list">
                                 {items.map((exercise) => (
                                     <li key={exercise.id}>
                                         <ExerciseRow exercise={exercise} />
@@ -129,7 +132,7 @@ function Placeholder() {
             <div className={styles.category}>
                 <div className={styles.bar} style={{ width: 56, height: 22 }} />
             </div>
-            <div className="card">
+            <div className="card card-list">
                 {Array.from({ length: 5 }, (_, i) => (
                     <div key={i} className={styles.row}>
                         <div className={styles.rowText}>

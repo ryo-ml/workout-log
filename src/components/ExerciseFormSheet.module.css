@@ -30,7 +30,9 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-top: 4px;
+    /* A line sets the destructive action apart from the fields. */
+    padding-top: 20px;
+    border-top: 1px solid var(--border-default);
 }
 
 /* No background, so it does not look like a button. See "Deleting an exercise". */
@@ -40,6 +42,7 @@
 }
 
 .refusedTitle {
+    color: var(--danger-text);
     font-weight: 600;
 }
 

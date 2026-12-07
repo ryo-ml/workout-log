@@ -11,6 +11,7 @@ import { formatSetShort, formatWeight } from "../../lib/format.ts";
 import { bestSet, groupBySession, type HistorySession } from "../../lib/history.ts";
 import { useDelayedFlag, useLoad } from "../../lib/useLoad.ts";
 import styles from "./ExerciseHistoryPage.module.css";
+import BackLink from "../../components/BackLink.tsx";
 
 class NotFound extends Error {}
 
@@ -58,7 +59,7 @@ export default function ExerciseHistoryPage() {
 function TopBar({ onEdit }: { onEdit?: () => void }) {
     return (
         <nav className={styles.topBar}>
-            <Link to="/exercises" className="link">‹ Exercises</Link>
+            <BackLink to="/exercises" label="Exercises" />
             {onEdit && <button type="button" className="link" onClick={onEdit}>Edit</button>}
         </nav>
     );
@@ -109,7 +110,7 @@ function HistoryView({ initialExercise, sets }: { initialExercise: Exercise; set
                             <h2 className={`text-label-caps ${styles.month}`}>
                                 {formatMonth(items[0].day)} · {items.length}
                             </h2>
-                            <ul className="card">
+                            <ul className="card card-list">
                                 {items.map((session) => (
                                     <li key={session.sessionId}>
                                         <SessionRow session={session} isToday={session.day === today} />
@@ -168,7 +169,7 @@ function Placeholder() {
                 <div className={styles.bar} style={{ width: 120, height: 28 }} />
             </div>
             <div className={styles.month}><div className={styles.bar} style={{ width: 120 }} /></div>
-            <div className="card">
+            <div className="card card-list">
                 {Array.from({ length: 4 }, (_, i) => (
                     <div key={i} className={styles.row}>
                         <div className={styles.rowText}>

@@ -48,7 +48,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 44px;
+    /* Fits two lines, so a row with one line is as tall as a row with two. */
+    min-height: 64px;
     padding: 10px 20px;
 }
 

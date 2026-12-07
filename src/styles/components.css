@@ -58,6 +58,23 @@
     box-shadow: var(--shadow-card);
 }
 
+/* Rows in a card, with a divider between them, inset to line up with the row text. */
+.card-list > * + * {
+    position: relative;
+}
+
+.card-list > * + *::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: var(--divider-inset, 20px);
+    right: 0;
+    height: 1px;
+    background: var(--border-default);
+    pointer-events: none;
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;
