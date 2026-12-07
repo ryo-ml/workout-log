@@ -370,3 +370,24 @@ describe("move", () => {
         expect(result.current.items.map((i) => i.key)).toEqual(["set-3", "set-2"]);
     });
 });
+
+describe("plain HTTP", () => {
+    // On the LAN the app is opened over http://, where crypto.randomUUID does not exist.
+    it("records without crypto.randomUUID", async () => {
+        vi.stubGlobal("crypto", {});
+        try {
+            const { result } = setup();
+            act(() => {
+                result.current.record({ exercise_id: 1, weight: 60, reps: 8 });
+                result.current.record({ exercise_id: 1, weight: 60, reps: 7 });
+            });
+            await settle();
+
+            const keys = result.current.items.map((i) => i.key);
+            expect(new Set(keys).size).toBe(2);
+            expect(result.current.items.every((i) => i.status === "saved")).toBe(true);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+});

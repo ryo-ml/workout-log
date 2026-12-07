@@ -40,6 +40,13 @@ const fromSaved = (set: WorkoutSet): SetItem => ({
     deleting: false,
 });
 
+/**
+ * Keys for sets not saved yet. They only need to be unique on this page.
+ * Not crypto.randomUUID(): it exists only on HTTPS and localhost, and the app is also opened over plain HTTP on the LAN.
+ */
+let lastNewKey = 0;
+const newKey = () => `new-${++lastNewKey}`;
+
 const sameValues = (a: SetValues, b: SetValues) =>
     a.exercise_id === b.exercise_id && a.weight === b.weight && a.reps === b.reps;
 
@@ -106,7 +113,7 @@ export function useSessionSets(sessionId: number, initialSets: WorkoutSet[]) {
 
     /** Adds a set to the list at once and sends it. Returns its key. */
     const record = useCallback((set: CreateSet): string => {
-        const key = `new-${crypto.randomUUID()}`;
+        const key = newKey();
         const item: SetItem = { key, ...set, status: "sending", saved: null, deleting: false };
         itemsRef.current = [...itemsRef.current, item];
         setItems((current) => [...current, item]);
