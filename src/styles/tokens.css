@@ -51,11 +51,11 @@
 
     --text-primary: #ececec;
     --text-secondary: #a1a1aa;
-    --text-muted: #71717a;
+    --text-muted: #7c7c84;
     --surface-bg: #121212;
-    --surface-card: #1e1e1e;
-    --border-default: #2e2e30;
-    --icon-subtle: #4a4a4d;
+    --surface-card: #242426; /* A step lighter than the background, so cards stand out without shadows. */
+    --border-default: #3a3a3d;
+    --icon-subtle: #6b6b70;
 
     --accent-text: #60a5fa;
     --accent-subtle: #1b2a42;
