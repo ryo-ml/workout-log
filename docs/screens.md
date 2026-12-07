@@ -58,7 +58,7 @@ Recording a set during a workout is by far the most frequent task, done dozens o
 - **Direct input**: Weight and reps can also be typed in directly, for larger changes or values off the ±2.5 kg steps. Weight opens a decimal keypad (e.g. 62.5, 18.75) and reps a number keypad.
 - **Large targets**: The record button and the ± buttons are large enough to tap reliably with one thumb.
 - **Hard to mix up**: Weight and reps are in two rows, one above the other, with − and + at the two ends of each row. No two ± buttons sit next to each other.
-- **Last time at a glance**: The sets of the previous session for the current exercise are shown next to the form.
+- **Last time at a glance**: The sets of the previous session for the current exercise are shown next to the form, or "No previous session" when there is none. Not "First time": the exercise may already have sets today.
 - **Easy undo**: A set recorded by mistake can be fixed or deleted right away from the list of today's sets.
 - **One screen**: Starting a session leads straight to the screen where sets are recorded. Recording never needs a screen change.
 - **Weak signal**: A set recorded without a connection is kept on the phone and sent later, so recording never waits for the network. See [Offline and failed sets](#offline-and-failed-sets).

@@ -52,7 +52,8 @@ export default function RecordSheet({ open, onClose, setNumber, exercise, lastTi
                         </span>
                         <span className={`text-secondary ${styles.lastSets}`}>
                             {lastTime.status === "loading" && "…"}
-                            {lastTime.status === "none" && "First time"}
+                            {/* Not "First time": the exercise may already have sets today. */}
+                            {lastTime.status === "none" && "No previous session"}
                             {lastTime.status === "loaded" && lastTime.sets.map((set, i) => (
                                 <span key={i} className={i === nextNumber ? styles.current : undefined}>
                                     {i > 0 && " · "}{formatSetShort(set)}

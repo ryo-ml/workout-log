@@ -19,6 +19,8 @@
     --accent-text: #2563eb;
     --on-accent: #ffffff;
     --accent-subtle: #eff6ff;
+    /* Behind the icon of an empty state, error or Not found: accent-subtle hardly shows on the background. */
+    --status-icon-bg: #dbeafe;
     --bg-tint: #f3f7ff;
 
     /* Danger */
@@ -61,6 +63,7 @@
 
     --accent-text: #60a5fa;
     --accent-subtle: #1b2a42;
+    --status-icon-bg: #1b2a42;
     --bg-tint: #121212;
 
     --danger-text: #f87171;
