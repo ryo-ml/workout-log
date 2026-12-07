@@ -106,7 +106,7 @@ function HistoryView({ initialExercise, sets }: { initialExercise: Exercise; set
                         </section>
                     )}
                     {months.map(({ month, items }) => (
-                        <section key={month} aria-label={formatMonth(items[0].day)}>
+                        <section key={month} className={styles.monthGroup} aria-label={formatMonth(items[0].day)}>
                             <h2 className={`text-label-caps ${styles.month}`}>
                                 {formatMonth(items[0].day)} · {items.length}
                             </h2>

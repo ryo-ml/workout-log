@@ -22,6 +22,11 @@
     padding: 16px 0 8px;
 }
 
+/* More room above every heading after the first, so each heading reads as part of the card below it. */
+section + section > .category {
+    padding-top: 28px;
+}
+
 .row {
     display: flex;
     align-items: center;

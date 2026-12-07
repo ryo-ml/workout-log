@@ -57,7 +57,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 52px;
+    /* Tall enough for two lines (a set marked "Not sent"), so every row is the same height. */
+    min-height: 60px;
     padding: 8px 16px 8px 8px;
     background: var(--surface-card);
     transition: transform 0.2s ease, background-color 0.3s;
@@ -120,8 +121,8 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    /* 16 px on top puts the ^ 26 px down, at the height of the ⌄ of a closed set. */
-    padding: 16px 16px 12px;
+    /* 20 px on top puts the ^ 30 px down, at the height of the ⌄ of a closed set. */
+    padding: 20px 16px 12px;
     background: var(--surface-card);
     outline: 2px solid var(--accent);
     outline-offset: -2px;
@@ -132,7 +133,7 @@
     align-items: center;
     justify-content: space-between;
     /*
-     * A 44 pt tall tap area across the row, 4 to 48 pt from its top. It reaches into the padding
+     * A 44 pt tall tap area across the row, 8 to 52 pt from its top. It reaches into the padding
      * on the top and the sides, not down: 8 pt are left above the exercise box.
      */
     min-height: 44px;

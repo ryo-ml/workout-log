@@ -105,7 +105,7 @@ export default function SetList({ items, exerciseById, highlightKey, draft, onOp
                                     e.currentTarget.setPointerCapture(e.pointerId);
                                     dragStartY.current = e.clientY;
                                     const row = e.currentTarget.closest("li");
-                                    setDrag({ key: item.key, from: index, dy: 0, rowHeight: row?.offsetHeight ?? 52 });
+                                    setDrag({ key: item.key, from: index, dy: 0, rowHeight: row?.offsetHeight ?? 60 });
                                 }}
                                 onPointerMove={(e) => {
                                     if (drag?.key === item.key) setDrag({ ...drag, dy: e.clientY - dragStartY.current });

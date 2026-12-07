@@ -44,6 +44,12 @@
     padding: 20px 0 8px;
 }
 
+/* More room above every heading after the first, so each heading reads as part of the card below it. */
+/* The best card is a section too, so the month sections are told apart by class. */
+.monthGroup + .monthGroup > .month {
+    padding-top: 28px;
+}
+
 .row {
     display: flex;
     align-items: center;

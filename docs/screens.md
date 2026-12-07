@@ -106,6 +106,7 @@ How the screens and sheets lead to each other is drawn in [Flow](design/0-flow.p
 - Under the title: the total, such as "9 sessions" on Sessions and Exercise history, "12 exercises" on Exercises, and the number of trashed sessions on Trash.
 - Month headings on Sessions and Exercise history show the number of sessions in that month, such as "December 2026 · 3".
 - Category headings on Exercises show the number of exercises in that category.
+- Every month or category heading after the first has 28 pt above it instead of 16, so each heading reads as part of the card below it, not the one above.
 - "Today's sets · 5" on Session shows the number of sets.
 - The API has no paging now, so the counts are computed on the frontend from the full list. If lists are ever loaded in pages, the counts must come from the API.
 
@@ -133,6 +134,7 @@ Solid red is used only for the last step of a deletion:
 ### Editing sets
 Sets are fixed, deleted and reordered on Session itself, without a sheet.
 
+- **Rows**: each set is 60 pt tall, enough for two lines (a set marked "Not sent"), so every row has the same height. Shorter than the 64 pt rows of Sessions and Exercises, which always have room for two lines, because a workout can have 15 to 20 sets.
 - **Fix**: Tapping a set opens it in place, with the exercise, weight and reps, Delete set and Done. The exercise is in the same gray box with Change ⌄ as in the Record set sheet. The Record set button is hidden while a set is open.
 - **Closing a set**: Done, a tap on its header ("SET 1" and a ^ at the same place as the ⌄ of a closed set, so it seems to flip; the tap area is 44 pt tall, reaches up and to the sides into the padding, and stays 8 pt above the exercise box), a tap outside the set and Escape all close it and keep the changes. A tap on another set saves this one and opens that one. Scrolling does not close it, and neither do taps in Choose exercise opened from it. There is no Cancel: to undo a change, change the value back.
 - **Delete**: Swiping a set to the left deletes it. Only the left is used, because iOS Safari uses a swipe from the left edge for Back.
@@ -214,7 +216,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 - **All sheets**: a grabber, Cancel on the left, Save on the right. Swiping the sheet down is the same as Cancel.
 - **New session**: the day starts as today. The category starts as the next one after the last session's category (Push → Pull → Legs → Push).
 - **Edit session**: Move to trash closes the sheet and returns to Sessions without a confirmation, because the session can be restored.
-- **Day**: New session and Edit session show the day written out, such as "Today, Sun, Dec 6", with a ⌄. Tapping it opens the system date picker.
+- **Day**: New session and Edit session show the day written out, such as "Today, Sun, Dec 6", with a calendar icon on the right, where the search field has its icon. Tapping it opens the system date picker. Not a ⌄: that would suggest a list of choices.
 - **Destructive buttons in a sheet**: Move to trash and Delete exercise are below a divider, apart from the fields.
 - **Choose exercise**: a search field with a search icon at the top, then the exercises done today, then the exercises of the session's category, then the other categories, each under a category chip. Each row shows the last set. New exercise at the bottom, in the accent color with a + icon, opens Exercise form.
 - **Exercise form**: name, category and weight step. Opened from Add, it is empty (weight step 2.5 kg) and has no Delete. Opened from Edit, it has Delete exercise.

@@ -1,5 +1,5 @@
 import { formatDay, toDay } from "../lib/dates.ts";
-import { ChevronDownIcon } from "./icons.tsx";
+import { CalendarIcon } from "./icons.tsx";
 import styles from "./DayField.module.css";
 
 /**
@@ -17,7 +17,8 @@ export default function DayField({ value, onChange, max, labelledBy }: {
     return (
         <div className={styles.field}>
             <span className={`text-body ${styles.text}`} aria-hidden="true">{text}</span>
-            <ChevronDownIcon size={18} className={styles.chevron} />
+            {/* A calendar, not a ⌄: tapping opens a date picker, not a list of choices. */}
+            <CalendarIcon size={18} className={styles.icon} />
             <input
                 type="date"
                 className={styles.input}
