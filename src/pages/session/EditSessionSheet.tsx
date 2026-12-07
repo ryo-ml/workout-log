@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client.ts";
 import type { Session } from "../../api/types.ts";
 import CategoryPicker from "../../components/CategoryPicker.tsx";
+import DayField from "../../components/DayField.tsx";
 import Sheet from "../../components/Sheet.tsx";
 import styles from "./EditSessionSheet.module.css";
 
@@ -9,10 +10,8 @@ import styles from "./EditSessionSheet.module.css";
  * Change the day, category or notes, or move the session to the trash.
  * Move to trash needs no confirmation, because the session can be restored from Trash.
  */
-export default function EditSessionSheet({ open, onClose, session, onSaved, onTrashed, focusNotes = false }: {
+export default function EditSessionSheet({ open, onClose, session, onSaved, onTrashed }: {
     open: boolean;
-    /** Opened by tapping the notes: the notes field gets the focus. */
-    focusNotes?: boolean;
     onClose: () => void;
     session: Session;
     onSaved: (session: Session) => void;
@@ -27,14 +26,13 @@ export default function EditSessionSheet({ open, onClose, session, onSaved, onTr
             leading={<button type="button" className="link" onClick={onClose}>Cancel</button>}
             trailing={<button type="submit" form={formId} className="link">Save</button>}
         >
-            <EditSessionForm id={formId} session={session} onSaved={onSaved} onTrashed={onTrashed} focusNotes={focusNotes} />
+            <EditSessionForm id={formId} session={session} onSaved={onSaved} onTrashed={onTrashed} />
         </Sheet>
     );
 }
 
-function EditSessionForm({ id, session, onSaved, onTrashed, focusNotes }: {
+function EditSessionForm({ id, session, onSaved, onTrashed }: {
     id: string;
-    focusNotes: boolean;
     session: Session;
     onSaved: (session: Session) => void;
     onTrashed: () => void;
@@ -75,16 +73,10 @@ function EditSessionForm({ id, session, onSaved, onTrashed, focusNotes }: {
                 void save();
             }}
         >
-            <label className={styles.field}>
-                <span className="text-label-caps">Day</span>
-                <input
-                    type="date"
-                    className={`text-body ${styles.input}`}
-                    value={day}
-                    required
-                    onChange={(e) => setDay(e.target.value)}
-                />
-            </label>
+            <div className={styles.field}>
+                <span className="text-label-caps" id="edit-session-day">Day</span>
+                <DayField value={day} onChange={setDay} labelledBy="edit-session-day" />
+            </div>
             <div className={styles.field}>
                 <span className="text-label-caps" id="edit-session-category">Category</span>
                 <CategoryPicker value={category} onChange={setCategory} labelledBy="edit-session-category" />
@@ -96,14 +88,15 @@ function EditSessionForm({ id, session, onSaved, onTrashed, focusNotes }: {
                     value={notes}
                     placeholder="Add notes"
                     rows={3}
-                    data-autofocus={focusNotes ? true : undefined}
                     onChange={(e) => setNotes(e.target.value)}
                 />
             </label>
             {error && <p className={`text-secondary ${styles.error}`} role="alert">{error}</p>}
-            <button type="button" className="btn btn-destructive text-body" disabled={busy} onClick={() => void moveToTrash()}>
-                Move to trash
-            </button>
+            <div className={styles.danger}>
+                <button type="button" className="btn btn-destructive text-body" disabled={busy} onClick={() => void moveToTrash()}>
+                    Move to trash
+                </button>
+            </div>
         </form>
     );
 }

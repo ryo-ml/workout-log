@@ -30,3 +30,11 @@
 .error {
     color: var(--danger-text);
 }
+
+/* A line sets the destructive action apart from the fields. */
+.danger {
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-default);
+}

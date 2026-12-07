@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Category, ExerciseWithLast } from "../../api/types.ts";
 import CategoryChip from "../../components/CategoryChip.tsx";
+import { CheckIcon, PlusIcon, SearchIcon } from "../../components/icons.tsx";
 import Sheet from "../../components/Sheet.tsx";
 import { categories } from "../../lib/categories.ts";
 import { formatShortDay } from "../../lib/dates.ts";
@@ -88,26 +89,34 @@ function ExerciseList({ exercises, doneToday, sessionCategory, selectedId, onSel
 
     const row = ({ exercise, detail }: { exercise: ExerciseWithLast; detail: string }) => (
         <li key={exercise.id}>
-            <button type="button" className={styles.row} onClick={() => onSelect(exercise.id)}>
+            <button
+                type="button"
+                className={`${styles.row} ${exercise.id === selectedId ? styles.selected : ""}`}
+                aria-current={exercise.id === selectedId ? "true" : undefined}
+                onClick={() => onSelect(exercise.id)}
+            >
                 <span className={styles.rowText}>
-                    <span className="text-body">{exercise.name}</span>
+                    <span className={`text-body ${styles.name}`}>{exercise.name}</span>
                     <span className="text-secondary">{detail}</span>
                 </span>
-                {exercise.id === selectedId && <span className={styles.check} aria-label="Selected">✓</span>}
+                {exercise.id === selectedId && <CheckIcon size={20} className={styles.check} />}
             </button>
         </li>
     );
 
     return (
         <div className={styles.list}>
-            <input
-                type="search"
-                className={`text-body ${styles.search}`}
-                placeholder="Search exercises"
-                aria-label="Search exercises"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-            />
+            <div className={styles.searchField}>
+                <input
+                    type="search"
+                    className={`text-body ${styles.search}`}
+                    placeholder="Search exercises"
+                    aria-label="Search exercises"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                />
+                <SearchIcon size={18} className={styles.searchIcon} />
+            </div>
             {groups.done.length > 0 && (
                 <section>
                     <h3 className={`text-label-caps ${styles.heading}`}>Done today</h3>
@@ -120,7 +129,10 @@ function ExerciseList({ exercises, doneToday, sessionCategory, selectedId, onSel
                     <ul>{rows.map(row)}</ul>
                 </section>
             ))}
-            <button type="button" className={`link ${styles.newExercise}`} onClick={onNewExercise}>+ New exercise</button>
+            <button type="button" className={`text-body ${styles.newExercise}`} onClick={onNewExercise}>
+                <PlusIcon size={18} />
+                New exercise
+            </button>
         </div>
     );
 }

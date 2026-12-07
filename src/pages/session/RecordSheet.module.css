@@ -1,0 +1,28 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lastTime {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.lastSets {
+    text-align: right;
+}
+
+/* The set of last time that matches the next set. */
+.current {
+    color: var(--accent-text);
+    font-weight: 700;
+}
+
+.steppers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

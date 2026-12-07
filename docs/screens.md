@@ -52,7 +52,7 @@ What the app is used for, grouped by where it is used. Frequency: ★★★ many
 Recording a set during a workout is by far the most frequent task, done dozens of times per session, on a smartphone, between sets. The design is centered on making it fast and hard to get wrong.
 
 ### Requirements
-- **Few taps**: Recording the next set of the same exercise takes one tap when nothing changes.
+- **Few taps**: Recording the next set of the same exercise takes two taps when nothing changes: Record set opens the Record set sheet with the values of the last set, and Record set in the sheet records it. The rest between sets is 1–3 minutes, so one tap more than a fixed panel is acceptable for a list that gets the whole screen.
 - **Prefilled values**: The form starts with the exercise, weight and reps of the last set in the session. When another exercise is chosen, the form takes the weight and reps of that exercise's latest set in this session. For the first set of an exercise, it starts with the values from the last session that had that exercise.
 - **Easy adjustment**: Weight changes in the weight step of the exercise (1, 2, 2.5 or 5 kg, 2.5 kg by default) and reps in steps of ±1 with buttons, so the keyboard is rarely needed for small changes. See [Weight step](#weight-step).
 - **Direct input**: Weight and reps can also be typed in directly, for larger changes or values off the ±2.5 kg steps. Weight opens a decimal keypad (e.g. 62.5, 18.75) and reps a number keypad.
@@ -82,8 +82,10 @@ One screen per main purpose. Tasks that are small or must not take the user away
 | Sheet | Opened from | Purpose |
 |---|---|---|
 | New session | Sessions | Choose the day and category, then go straight to the new session |
+| Record set | Session (Record set) | Choose the exercise, weight and reps of the next set and record it |
 | Edit session | Session | Change the day, category or notes, or move the session to the trash |
-| Choose exercise | Session | Pick the exercise for the next set, or add a new one on the spot |
+| Notes | Session (the notes) | Write or change the notes only |
+| Choose exercise | Record set, Session (a set being edited) | Pick the exercise for the next set, or add a new one on the spot |
 | Exercise form | Exercises (Add), Exercise history (Edit), Choose exercise | Add an exercise, or rename, recategorize or delete it |
 | Previous session | Session | See every set of the previous session with the same category, read only |
 | Settings | Sessions | Choose System, Light or Dark appearance |
@@ -98,10 +100,10 @@ How the screens and sheets lead to each other is drawn in [Flow](design/0-flow.p
 
 ### Headers
 - **Browse screens** (Sessions, Exercises, Exercise history, Trash): a top bar with back or links, then a large title, with a count under it.
-- **Session**: one compact line, so the sets and the record panel get more room. Back on the left, the day and the category chip in the middle, Edit on the right.
+- **Session**: one compact line, so the sets get more room. Back on the left, the day and the category chip in the middle, Edit on the right.
 
 ### Counts
-- Under the title: the total, such as "9 sessions" on Sessions and Exercise history, and the number of trashed sessions on Trash.
+- Under the title: the total, such as "9 sessions" on Sessions and Exercise history, "12 exercises" on Exercises, and the number of trashed sessions on Trash.
 - Month headings on Sessions and Exercise history show the number of sessions in that month, such as "December 2026 · 3".
 - Category headings on Exercises show the number of exercises in that category.
 - "Today's sets · 5" on Session shows the number of sets.
@@ -131,17 +133,23 @@ Solid red is used only for the last step of a deletion:
 ### Editing sets
 Sets are fixed, deleted and reordered on Session itself, without a sheet.
 
-- **Fix**: Tapping a set opens it in place, with the exercise, weight and reps, Delete set and Done. The record panel is hidden while a set is open.
+- **Fix**: Tapping a set opens it in place, with the exercise, weight and reps, Delete set and Done. The exercise is in the same gray box with Change ⌄ as in the Record set sheet. The Record set button is hidden while a set is open.
+- **Closing a set**: Done, a tap on its header ("SET 1" and a ^ at the same place as the ⌄ of a closed set, so it seems to flip; the tap area is 44 pt tall, reaches up and to the sides into the padding, and stays 8 pt above the exercise box), a tap outside the set and Escape all close it and keep the changes. A tap on another set saves this one and opens that one. Scrolling does not close it, and neither do taps in Choose exercise opened from it. There is no Cancel: to undo a change, change the value back.
 - **Delete**: Swiping a set to the left deletes it. Only the left is used, because iOS Safari uses a swipe from the left edge for Back.
   - A partial swipe reveals a trash button and stops there. Tapping the button deletes the set. The button shows only an icon, so it has the accessible name "Delete set".
   - A swipe past half the width of the row deletes the set when the finger is released.
   - Either way, an Undo toast is shown for a few seconds. Sets have no trash, so Undo is the only way back.
 - **Reorder**: Dragging the ≡ handle moves a set. Only the handle starts a drag, so it does not conflict with swiping or scrolling.
 
+### Saving changes
+- **In a sheet**: Edit session, Notes and Exercise form have Cancel and Save. Nothing changes until Save, because a sheet changes several fields at once and leaving it should be a way out.
+- **In the list**: a set opened in place applies its changes when it is closed, by Done or any other way. Fixing a number during a workout should take no extra tap.
+- Settings applies a choice at once, like the list, so it has only Done.
+
 ### Deleting an exercise
 An exercise is deleted from the Exercise form sheet, opened with Edit on Exercise history. It can be deleted only when no set uses it, including sets of sessions in the trash.
 
-- **Refused**: When the API refuses the deletion (409), the sheet stays open and shows a message above the Delete exercise button. The message has an alert icon, the title "Can't delete this exercise" and the reason. It has no background, so it does not look like a button.
+- **Refused**: When the API refuses the deletion (409), the sheet stays open and shows a message above the Delete exercise button. The message has an alert icon, the title "Can't delete this exercise" in red and the reason: "It is used by recorded sets, including sets of sessions in the trash. Delete those sessions first, or keep the exercise." It has no background, so it does not look like a button.
 - **Disabled button**: While the message is shown, Delete exercise is disabled, because trying again gives the same result. Closing the sheet clears the message.
 
 ### Where each task is done
@@ -149,13 +157,13 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 |---|---|---|
 | Start today's session | Sessions | New session |
 | Go back to today's session | Sessions (Continue today's session) | |
-| Record a set | Session | |
-| See what was done for this exercise last time | Session | |
+| Record a set | Session | Record set |
+| See what was done for this exercise last time | Session | Record set |
 | See the whole previous session | Session | Previous session |
 | Fix or delete a set | Session | |
 | Reorder sets | Session | |
-| Write notes for the session | Session | Edit session |
-| Add an exercise during a workout | Session | Choose exercise → Exercise form |
+| Write notes for the session | Session | Notes |
+| Add an exercise during a workout | Session | Record set → Choose exercise → Exercise form |
 | Look back at past sessions | Sessions | |
 | See the history of an exercise | Exercise history | |
 | Fix the day or category of a session | Session | Edit session |
@@ -176,15 +184,16 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 
 ### Session
 - **Today's sets**: one list in recorded order. Each row shows the number, the exercise, weight × reps and a ⌄ to open it.
-- **Notes** and a **Previous Push day ›** link follow the list. Tapping the notes opens Edit session with the notes field focused. Without notes, the card reads "+ Add notes" in the accent color, so it is not mistaken for written notes. The link opens the Previous session sheet for the previous session with the same category, found from `GET /api/sessions`. The word "Push" follows the category of the session.
-- **Record panel** at the bottom:
-  - The exercise for the next set, with Change, which opens Choose exercise.
+- **Notes** and a **Previous Push day ›** link follow the list. The Notes heading has 20 pt above it, more than Today's sets, so it reads as its own section. Tapping the notes opens the Notes sheet: only the notes, with the cursor at the end, and Cancel and Save. The day and the category are changed with Edit. Without notes, the card reads "+ Add notes" in the accent color, so it is not mistaken for written notes. The link opens the Previous session sheet for the previous session with the same category, found from `GET /api/sessions`. The word "Push" follows the category of the session.
+- **Record set** at the bottom: one primary button. It opens the Record set sheet. Before any exercise is chosen (a new session), it opens Choose exercise first, then the Record set sheet.
+- **Record set sheet**: the title is the number of the next set ("Set 6"), with Cancel.
+  - The exercise for the next set, in a gray box with Change ⌄. Tapping the box opens Choose exercise. Choosing or Cancel there comes back to this sheet.
   - "LAST TIME · NOV 28" and the sets of that exercise in the last session that had it. The set with the same number as the next set is bold.
-  - Weight and reps, then Record set. See [Entering weight and reps](#entering-weight-and-reps).
+  - Weight and reps, then Record set. See [Entering weight and reps](#entering-weight-and-reps). Record set records the set and closes the sheet.
 
 ### Exercises
 - Grouped by category, each under a category chip with the number of exercises. `GET /api/exercises` returns exercises by id, so the frontend groups them.
-- One card per category, with a row per exercise, as on Sessions. Each row shows the name, "Last: Dec 5 · 62.5 × 8" (`last_day` and `last_set` from `GET /api/exercises`) and a ›. An exercise with no sets shows "Not done yet". Only those exercises can be deleted.
+- One card per category, with a row per exercise, as on Sessions. Rows in a card have a divider between them, and every row is as tall as a row with two lines, so a card with one row looks the same as a card with many. Each row shows the name, "Last: Dec 5 · 62.5 × 8" (`last_day` and `last_set` from `GET /api/exercises`) and a ›. An exercise with no sets shows "Not done yet". Only those exercises can be deleted.
 - Tapping a card opens Exercise history. Renaming, recategorizing and deleting are done there, with Edit.
 - Add in the top bar opens an empty Exercise form.
 
@@ -205,27 +214,30 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 - **All sheets**: a grabber, Cancel on the left, Save on the right. Swiping the sheet down is the same as Cancel.
 - **New session**: the day starts as today. The category starts as the next one after the last session's category (Push → Pull → Legs → Push).
 - **Edit session**: Move to trash closes the sheet and returns to Sessions without a confirmation, because the session can be restored.
-- **Choose exercise**: a search field at the top, then the exercises done today, then the exercises of the session's category, then the other categories, each under a category chip. Each row shows the last set. New exercise at the bottom opens Exercise form.
+- **Day**: New session and Edit session show the day written out, such as "Today, Sun, Dec 6", with a ⌄. Tapping it opens the system date picker.
+- **Destructive buttons in a sheet**: Move to trash and Delete exercise are below a divider, apart from the fields.
+- **Choose exercise**: a search field with a search icon at the top, then the exercises done today, then the exercises of the session's category, then the other categories, each under a category chip. Each row shows the last set. New exercise at the bottom, in the accent color with a + icon, opens Exercise form.
 - **Exercise form**: name, category and weight step. Opened from Add, it is empty (weight step 2.5 kg) and has no Delete. Opened from Edit, it has Delete exercise.
 - **Previous session**: the day, the category chip, every set in recorded order and the notes. Read only, with Close instead of Cancel and Save.
 - **Settings**: Appearance with three options, each an icon and a label: System (phone), Light (sun) and Dark (moon). A choice applies at once, so there is no Cancel or Save, only Done. See [Dark mode](#dark-mode).
 
 ## Recording Details
 ### Entering weight and reps
-- Weight and reps are in two rows, one above the other. Each row has its label on the left, then −, the value and +. The ± buttons are 56 × 48 pt.
+- Weight and reps are in two rows, one above the other. Each row has its label on the left, then −, the value and + in one bordered box. The ± buttons are 56 × 48 pt, light accent with an accent icon.
+- **Holding − or +**: steps once, then repeats every 80 ms after 0.4 s, until released. − stops at the minimum. The buttons cannot be selected or copied, so a long press does not select text or open a menu. The value field takes typed digits only: copy, cut and paste are blocked.
 - When a set is opened for editing in the list, the same rows are used with 48 × 48 pt buttons, because the row is narrower.
-- Tapping the value opens a keypad: a decimal keypad for weight and a number keypad for reps. The field being typed in has an accent border.
-- **Closing the keypad**: tapping outside the field or scrolling the list closes it and keeps the typed value. Record set records the set and closes it. No extra Done button is added, since the iOS decimal keypad has none.
+- Tapping the value opens a keypad: a decimal keypad for weight and a number keypad for reps. The field being typed in has an accent border. It starts empty with the current value shown faintly: typing replaces it, and leaving it empty keeps it. The value is not selected, because on iOS a selection brings up the blue highlight and the Copy menu.
+- **Closing the keypad**: tapping outside the field closes it and keeps the typed value. Record set records the set and closes it. No extra Done button is added, since the iOS decimal keypad has none.
 
 ### Weight step
 - Each exercise has a weight step: 1, 2, 2.5 or 5 kg. Barbells usually move in 2.5 kg, dumbbells in 1 or 2 kg, machines in 5 kg.
 - It is set in the Exercise form. New exercises start at 2.5 kg, so most exercises never need it.
-- The ± buttons for weight use the step of the exercise in the record panel, or of the set being edited. The step is shown under "Weight (kg)", such as "± 2 kg", so the jump is not a surprise.
+- The ± buttons for weight use the step of the exercise in the Record set sheet, or of the set being edited. The step is shown under "Weight (kg)", such as "± 2 kg", so the jump is not a surprise.
 - Typing is not limited by the step: any value such as 18.75 can be entered.
 
 ### After recording a set
-- **Feedback**: the new row is highlighted with the light accent fill for about 1 second, and Record set shows a check and "Set 6 recorded" for the same time. The button ignores taps meanwhile, so a double tap records only one set. There is no vibration: iOS Safari does not support it, and the phone is often on a bench.
-- **Scroll**: the list scrolls so the new set sits just above the record panel. If the user has scrolled up to look at an older set, the list does not jump; a small "↓ Set 16" button appears above the panel instead.
+- **Feedback**: the new row is highlighted with the light accent fill for about 1 second, and the Record set button at the bottom shows a check and "Set 6 recorded" for the same time. The button ignores taps meanwhile, so a double tap does not open the sheet again. There is no vibration: iOS Safari does not support it, and the phone is often on a bench.
+- **Scroll**: the list scrolls so the new set sits just above the Record set button. If the user has scrolled up to look at an older set, the list does not jump; a small "↓ Set 16" button appears above the button instead.
 
 ### Offline and failed sets
 - **Offline**: when there is no connection, a banner under the top bar says "Offline. New sets are kept on this phone and sent when you're back online." A set recorded while offline is added to the list at once and marked "Not sent". It is sent when the connection comes back.
@@ -238,19 +250,18 @@ Each empty state has an icon, a title and one sentence, and a button when there 
 |---|---|---|---|
 | Sessions | No sessions yet | Start your first session, then record sets as you go. | Start session |
 | Exercises | No exercises yet | Add the exercises you do, like Bench press or Squat. You can also add them while recording. | Add exercise |
-| Session (new) | | No sets yet. Choose an exercise below and record your first set. | |
+| Session (new) | | No sets yet. Tap Record set to record your first set. | |
 | Choose exercise | No exercises yet | Create the first exercise. It is selected for the next set. | New exercise |
 | Exercise history | No sets yet | Sets you record for this exercise appear here. An exercise with no sets can be deleted from Edit. | |
 | Trash | Trash is empty | Sessions you move to the trash appear here until you restore them or delete them forever. | |
 
-- **New session**: the record panel shows "Choose exercise" instead of an exercise. Weight, reps and Record set are disabled until an exercise is chosen.
-- **First run**: Start session → New session → Session → Choose exercise → New exercise → Exercise form. Saving selects the new exercise, so the first set can be recorded without leaving Session.
+- **New session**: Record set opens Choose exercise first. In the Record set sheet, weight, reps and Record set are disabled until an exercise is chosen.
+- **First run**: Start session → New session → Session → Record set → Choose exercise → New exercise → Exercise form. Saving selects the new exercise, so the first set can be recorded without leaving Session.
 
 ### Loading and load errors
 - **Loading**: gray placeholder rows in the shape of the real rows, so nothing jumps when the data arrives. They appear only when loading takes longer than about 300 ms, so fast loads do not flash.
   - Placeholder bars have fixed widths: three widths (such as 45%, 35% and 55%) repeat row by row. No random widths, so the screen does not flicker and screenshots stay the same.
   - On Sessions, the bottom button is a gray block until it is known whether today's session exists (Start or Continue).
-  - On Session, the record panel is dimmed and disabled until the sets and the last values have loaded, since its values come from them.
 - **Load failed**: the same layout as the empty states, with a cloud-off icon, "Couldn't load sessions" (or exercises, this session, …), one sentence and Retry as a secondary button. On Sessions, the bottom button is hidden, since Start and Continue cannot be told apart.
 
 ## Appearance
@@ -277,7 +288,7 @@ Inter, with one text style per role. The same styles are used in light and dark.
 | Style | Size and weight | Used for |
 |---|---|---|
 | Large title | 32 Bold | Screen titles |
-| Value | 28 Bold | Weight and reps in the record panel, the best set |
+| Value | 28 Bold | Weight and reps in the Record set sheet, the best set |
 | Button | 18 Semi Bold | Main buttons |
 | Headline | 17 Semi Bold | Sheet titles |
 | Body | 16 Medium | List rows, inputs, links |

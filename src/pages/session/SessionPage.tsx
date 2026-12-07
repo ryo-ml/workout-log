@@ -13,11 +13,13 @@ import { useOnline } from "../../lib/useOnline.ts";
 import { useDelayedFlag, useLoad } from "../../lib/useLoad.ts";
 import ChooseExerciseSheet from "./ChooseExerciseSheet.tsx";
 import EditSessionSheet from "./EditSessionSheet.tsx";
+import NotesSheet from "./NotesSheet.tsx";
 import PreviousSessionSheet from "./PreviousSessionSheet.tsx";
-import RecordPanel, { type LastTime } from "./RecordPanel.tsx";
+import RecordSheet, { type LastTime } from "./RecordSheet.tsx";
 import SetList, { type EditDraft } from "./SetList.tsx";
 import { UNDO_MS, useSessionSets, type SetItem } from "./useSessionSets.ts";
 import styles from "./SessionPage.module.css";
+import BackLink from "../../components/BackLink.tsx";
 
 /** How long the new row is highlighted and Record set shows "Set N recorded". */
 const FEEDBACK_MS = 1000;
@@ -40,7 +42,7 @@ export default function SessionPage() {
     return (
         <div className={styles.page}>
             <header className={styles.header}>
-                <Link to="/" className="link">‹ Sessions</Link>
+                <BackLink to="/" label="Sessions" />
             </header>
             <main className={styles.main}>
                 {state.status === "loading" && showPlaceholder && <Placeholder />}
@@ -139,10 +141,14 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
     }, [loadLastTime]);
 
     // Sheets: Choose exercise, and Exercise form opened from it.
-    const [sheet, setSheet] = useState<"choose" | "new-exercise" | "edit-session" | "edit-notes" | "previous" | null>(null);
+    const [sheet, setSheet] = useState<"record" | "choose" | "new-exercise" | "edit-session" | "notes" | "previous" | null>(null);
 
     // The set open for editing. Choose exercise and Exercise form then pick the exercise of this set, not the next one.
     const [draft, setDraft] = useState<EditDraft | null>(null);
+
+    // Choose exercise is opened from the set being edited, or from the Record set sheet: Cancel goes back there.
+    // Opened straight from Record set before any exercise was chosen, it has nothing to go back to.
+    const chooseReturn = draft || exerciseId === null ? null : "record";
     const commitDraft = () => {
         if (!draft) return;
         const item = items.find((i) => i.key === draft.key);
@@ -226,6 +232,7 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
         if (exerciseId === null) return;
         // Record set also closes the keypad. See "Closing the keypad".
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        setSheet(null);
         const wasNearBottom = isNearBottom();
         const key = record({ exercise_id: exerciseId, weight, reps });
         const number = items.length + 1;
@@ -279,7 +286,7 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
     return (
         <div className={styles.page} ref={pageRef}>
             <header className={styles.header}>
-                <Link to="/" className="link">‹ Sessions</Link>
+                <BackLink to="/" label="Sessions" />
                 <span className={styles.title}>
                     <span className="text-headline">{formatDay(session.day)}</span>
                     <CategoryChip category={session.category} />
@@ -293,20 +300,13 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                 </p>
             )}
 
-            <main
-                className={styles.main}
-                // Scrolling the list closes the keypad, keeping the typed value. See "Closing the keypad".
-                onTouchMove={() => {
-                    const active = document.activeElement;
-                    if (active instanceof HTMLInputElement && panelRef.current?.contains(active)) active.blur();
-                }}
-            >
+            <main className={styles.main}>
                 <h2 className={`text-label-caps ${styles.heading}`}>
                     {isToday ? "Today's sets" : "Sets"} · {items.length}
                 </h2>
                 {items.length === 0 ? (
                     <p className={`text-secondary ${styles.empty}`}>
-                        No sets yet. Choose an exercise below and record your first set.
+                        No sets yet. Tap Record set to record your first set.
                     </p>
                 ) : (
                     <SetList
@@ -327,12 +327,12 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
 
                 {/* Tapping the notes opens Edit session with the notes field focused. */}
                 <section className={styles.notes}>
-                    <h2 className={`text-label-caps ${styles.heading}`}>Notes</h2>
+                    <h2 className={`text-label-caps ${styles.heading} ${styles.notesHeading}`}>Notes</h2>
                     <button
                         type="button"
                         className={`card text-body ${styles.notesCard} ${session.notes ? "" : styles.notesEmpty}`}
                         aria-label={session.notes ? "Edit notes" : "Add notes"}
-                        onClick={() => setSheet("edit-notes")}
+                        onClick={() => setSheet("notes")}
                     >
                         {session.notes || "+ Add notes"}
                     </button>
@@ -387,8 +387,31 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                         ↓ Set {jumpTo.number}
                     </button>
                 )}
-                {!draft && <RecordPanel
-                    exercise={exercise}
+                {/* Hidden while a set is open for editing. */}
+                {!draft && (
+                    <div className={styles.recordBar}>
+                        <button
+                            type="button"
+                            className="btn btn-primary text-button"
+                            aria-disabled={feedback !== null}
+                            onClick={() => {
+                                // Ignore taps while the feedback is shown, so a double tap does not reopen the sheet.
+                                if (feedback !== null) return;
+                                // Nothing chosen yet (a new session): go straight to Choose exercise.
+                                setSheet(exerciseId === null ? "choose" : "record");
+                            }}
+                        >
+                            {feedback ? `✓ ${feedback}` : "Record set"}
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            <RecordSheet
+                open={sheet === "record"}
+                onClose={() => setSheet(null)}
+                setNumber={items.length + 1}
+                exercise={exercise}
                     lastTime={exerciseId === null ? { status: "none" } : lastTimes[exerciseId] ?? { status: "loading" }}
                     nextNumber={setsOfExercise}
                     weight={weight}
@@ -403,22 +426,23 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                     }}
                     onChange={() => setSheet("choose")}
                     onRecord={recordSet}
-                    feedback={feedback}
-                    disabled={false}
-                />}
-            </div>
+                />
 
             <ChooseExerciseSheet
                 open={sheet === "choose"}
-                onClose={() => setSheet(null)}
+                onClose={() => setSheet(chooseReturn)}
                 exercises={exercises}
                 doneToday={doneToday}
                 sessionCategory={session.category}
                 selectedId={draft ? draft.exercise_id : exerciseId}
                 onSelect={(id) => {
-                    if (draft) setDraft({ ...draft, exercise_id: id });
-                    else chooseExercise(id);
-                    setSheet(null);
+                    if (draft) {
+                        setDraft({ ...draft, exercise_id: id });
+                        setSheet(null);
+                    } else {
+                        chooseExercise(id);
+                        setSheet("record");
+                    }
                 }}
                 onNewExercise={() => setSheet("new-exercise")}
             />
@@ -432,16 +456,16 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                     setLastTimes((current) => ({ ...current, [created.id]: { status: "none" } }));
                     if (draft) {
                         setDraft({ ...draft, exercise_id: created.id });
+                        setSheet(null);
                     } else {
                         setExerciseId(created.id);
                         touched.current = false;
+                        setSheet("record");
                     }
-                    setSheet(null);
                 }}
             />
             <EditSessionSheet
-                open={sheet === "edit-session" || sheet === "edit-notes"}
-                focusNotes={sheet === "edit-notes"}
+                open={sheet === "edit-session"}
                 onClose={() => setSheet(null)}
                 session={session}
                 onSaved={(saved) => {
@@ -449,6 +473,15 @@ function SessionView({ session: initialSession, initialSets, initialExercises }:
                     setSheet(null);
                 }}
                 onTrashed={() => navigate("/")}
+            />
+            <NotesSheet
+                open={sheet === "notes"}
+                onClose={() => setSheet(null)}
+                session={session}
+                onSaved={(saved) => {
+                    setSession(saved);
+                    setSheet(null);
+                }}
             />
             {previous && (
                 <PreviousSessionSheet

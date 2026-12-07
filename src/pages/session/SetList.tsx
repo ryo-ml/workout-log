@@ -1,7 +1,8 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { ExerciseWithLast } from "../../api/types.ts";
-import { TrashIcon } from "../../components/icons.tsx";
+import { ChevronDownIcon, ChevronUpIcon, GripIcon, TrashIcon } from "../../components/icons.tsx";
 import { formatSet } from "../../lib/format.ts";
+import ExercisePicker from "./ExercisePicker.tsx";
 import NumberStepper from "./NumberStepper.tsx";
 import type { SetItem, SetValues } from "./useSessionSets.ts";
 import styles from "./SetList.module.css";
@@ -51,7 +52,7 @@ export default function SetList({ items, exerciseById, highlightKey, draft, onOp
     };
 
     return (
-        <ol className={`card ${styles.list}`}>
+        <ol className={`card card-list ${styles.list}`}>
             {items.map((item, index) => {
                 const name = exerciseById.get(item.exercise_id)?.name ?? "Unknown exercise";
                 if (draft?.key === item.key) {
@@ -115,7 +116,7 @@ export default function SetList({ items, exerciseById, highlightKey, draft, onOp
                                 }}
                                 onPointerCancel={() => setDrag(null)}
                             >
-                                ⠿
+                                <GripIcon size={18} />
                             </span>
                         )}
                         <span className={`text-secondary ${styles.number}`}>{index + 1}</span>
@@ -137,7 +138,7 @@ export default function SetList({ items, exerciseById, highlightKey, draft, onOp
                             )}
                         </span>
                         <span className={`text-body ${styles.set}`}>{formatSet(item)}</span>
-                        <span className={styles.chevron} aria-hidden="true">⌄</span>
+                        <ChevronDownIcon size={16} className={styles.chevron} />
                     </SwipeRow>
                 );
             })}
@@ -249,36 +250,114 @@ function EditRow({ number, draft, exercise, onDraft, onDone, onDelete, onChangeE
     onDelete: () => void;
     onChangeExercise: () => void;
 }) {
+    const rowRef = useRef<HTMLLIElement>(null);
+    const headerPressed = useRef(false);
+    useCloseOnOutsideTap(rowRef, onDone);
+
     return (
-        <li data-key={draft.key} className={`${styles.row} ${styles.editRow}`} aria-label={`Editing set ${number}`}>
-            <div className={styles.editHeader}>
-                <span className={`text-secondary ${styles.number}`}>{number}</span>
-                <span className={`text-headline ${styles.name}`}>{exercise?.name ?? "Unknown exercise"}</span>
-                <button type="button" className="link" onClick={onChangeExercise}>Change ⌄</button>
+        <li ref={rowRef} data-key={draft.key} className={`${styles.row} ${styles.editRow}`} aria-label={`Editing set ${number}`}>
+            {/* The whole header closes the set, like a tap on the row opened it. */}
+            <button
+                type="button"
+                className={styles.editHeader}
+                aria-label="Close set"
+                // Only a press that starts on the header: the tap that opened the set ends with a click
+                // where the header now is, and must not close it again.
+                onPointerDown={() => {
+                    headerPressed.current = true;
+                }}
+                onPointerUp={() => {
+                    if (headerPressed.current) onDone();
+                    headerPressed.current = false;
+                }}
+                onPointerLeave={() => {
+                    headerPressed.current = false;
+                }}
+                // A click with no pointer is the keyboard (Enter or Space).
+                onClick={(e) => {
+                    if (e.detail === 0) onDone();
+                }}
+            >
+                <span className="text-label-caps">Set {number}</span>
+                <ChevronUpIcon size={16} className={styles.close} />
+            </button>
+            <ExercisePicker name={exercise?.name ?? "Unknown exercise"} onChange={onChangeExercise} />
+            <div className={styles.steppers}>
+                <NumberStepper
+                    label="Weight (kg)"
+                    hint={exercise ? `± ${exercise.weight_step} kg` : undefined}
+                    value={draft.weight}
+                    onChange={(weight) => onDraft({ weight })}
+                    step={exercise?.weight_step ?? 2.5}
+                    min={0}
+                    decimal
+                    compact
+                />
+                <NumberStepper
+                    label="Reps"
+                    value={draft.reps}
+                    onChange={(reps) => onDraft({ reps })}
+                    step={1}
+                    min={1}
+                    decimal={false}
+                    compact
+                />
             </div>
-            <NumberStepper
-                label="Weight (kg)"
-                hint={exercise ? `± ${exercise.weight_step} kg` : undefined}
-                value={draft.weight}
-                onChange={(weight) => onDraft({ weight })}
-                step={exercise?.weight_step ?? 2.5}
-                min={0}
-                decimal
-                compact
-            />
-            <NumberStepper
-                label="Reps"
-                value={draft.reps}
-                onChange={(reps) => onDraft({ reps })}
-                step={1}
-                min={1}
-                decimal={false}
-                compact
-            />
             <div className={styles.editActions}>
                 <button type="button" className="btn btn-destructive text-body" onClick={onDelete}>Delete set</button>
                 <button type="button" className="btn btn-primary text-body" onClick={onDone}>Done</button>
             </div>
         </li>
     );
+}
+
+/**
+ * Closes the set being edited, keeping the changes, on a tap outside it or on Escape.
+ * Changes in the list apply as they are made: see "Saving changes" in docs/screens.md.
+ *
+ * - Only a tap closes it: a touch that moves is a scroll.
+ * - A tap on another set is left to that set, which saves this one and opens itself.
+ * - Taps in a sheet are ignored: Choose exercise is opened from this set.
+ */
+function useCloseOnOutsideTap(rowRef: React.RefObject<HTMLElement | null>, onClose: () => void) {
+    const close = useRef(onClose);
+    useEffect(() => {
+        close.current = onClose;
+    }, [onClose]);
+
+    useEffect(() => {
+        let start: { x: number; y: number } | null = null;
+        const ignored = (target: EventTarget | null) => {
+            if (!(target instanceof Element)) return true;
+            if (rowRef.current?.contains(target)) return true;
+            if (target.closest("dialog")) return true;
+            // Another set in the list handles its own tap.
+            return target.closest("[data-key]") !== null;
+        };
+        const onDown = (e: globalThis.PointerEvent) => {
+            start = ignored(e.target) || document.querySelector("dialog[open]") ? null : { x: e.clientX, y: e.clientY };
+        };
+        const onUp = (e: globalThis.PointerEvent) => {
+            if (!start) return;
+            const moved = Math.abs(e.clientX - start.x) > SLOP || Math.abs(e.clientY - start.y) > SLOP;
+            start = null;
+            if (!moved) close.current();
+        };
+        const onCancel = () => {
+            start = null;
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !document.querySelector("dialog[open]")) close.current();
+        };
+        document.addEventListener("pointerdown", onDown);
+        document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onCancel);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("pointerdown", onDown);
+            document.removeEventListener("pointerup", onUp);
+            document.removeEventListener("pointercancel", onCancel);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [rowRef]);
 }
