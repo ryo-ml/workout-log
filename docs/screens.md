@@ -135,7 +135,7 @@ Solid red is used only for the last step of a deletion:
 Sets are fixed, deleted and reordered on Session itself, without a sheet.
 
 - **Rows**: each set is 60 pt tall, enough for two lines (a set marked "Not sent"), so every row has the same height. Shorter than the 64 pt rows of Sessions and Exercises, which always have room for two lines, because a workout can have 15 to 20 sets.
-- **Fix**: Tapping a set opens it in place, with the exercise, weight and reps, Delete set and Done. The exercise is in the same gray box with Change ⌄ as in the Record set sheet. The Record set button is hidden while a set is open.
+- **Fix**: Tapping a set opens it in place, with the exercise, weight and reps, Delete set and Done. The exercise is in the same gray box with Change › as in the Record set sheet. The Record set button is hidden while a set is open.
 - **Closing a set**: Done, a tap on its header ("SET 1" and a ^ at the same place as the ⌄ of a closed set, so it seems to flip; the tap area is 44 pt tall, reaches up and to the sides into the padding, and stays 8 pt above the exercise box), a tap outside the set and Escape all close it and keep the changes. A tap on another set saves this one and opens that one. Scrolling does not close it, and neither do taps in Choose exercise opened from it. There is no Cancel: to undo a change, change the value back.
 - **Delete**: Swiping a set to the left deletes it. Only the left is used, because iOS Safari uses a swipe from the left edge for Back.
   - A partial swipe reveals a trash button and stops there. Tapping the button deletes the set. The button shows only an icon, so it has the accessible name "Delete set".
@@ -189,7 +189,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 - **Notes** and a **Previous Push day ›** link follow the list. The Notes heading has 20 pt above it, more than Today's sets, so it reads as its own section. Tapping the notes opens the Notes sheet: only the notes, with the cursor at the end, and Cancel and Save. The day and the category are changed with Edit. Without notes, the card reads "+ Add notes" in the accent color, so it is not mistaken for written notes. The link opens the Previous session sheet for the previous session with the same category, found from `GET /api/sessions`. The word "Push" follows the category of the session.
 - **Record set** at the bottom: one primary button. It opens the Record set sheet. Before any exercise is chosen (a new session), it opens Choose exercise first, then the Record set sheet.
 - **Record set sheet**: the title is the number of the next set ("Set 6"), with Cancel.
-  - The exercise for the next set, in a gray box with Change ⌄. Tapping the box opens Choose exercise. Choosing or Cancel there comes back to this sheet.
+  - The exercise for the next set, in a gray box with Change ›. Tapping the box opens Choose exercise. Choosing or Cancel there comes back to this sheet.
   - "LAST TIME · NOV 28" and the sets of that exercise in the last session that had it. The set with the same number as the next set is bold.
   - Weight and reps, then Record set. See [Entering weight and reps](#entering-weight-and-reps). Record set records the set and closes the sheet.
 
@@ -202,7 +202,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 ### Exercise history
 - Data: `GET /api/exercises/:id/sets`. Each set comes with its `day` and `session_id`.
 - **Title**: the exercise name and its category chip, with the number of sessions under it.
-- **Best card**: the best set ever and its day. Best means the heaviest weight; on a tie, more reps. Computed on the frontend.
+- **Best card**: the best set ever and its day, as "Today · Dec 5" when it is today (in plain text, since it is a side note). Best means the heaviest weight; on a tie, more reps. Computed on the frontend.
 - **Days**: one card per month with a row per session, newest first, as on Sessions. The sets are in recorded order, and the best set of that day is bold in the accent color.
 - Tapping a day opens that Session. There is no tab bar, as on Session.
 

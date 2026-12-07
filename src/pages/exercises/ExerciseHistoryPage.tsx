@@ -102,7 +102,9 @@ function HistoryView({ initialExercise, sets }: { initialExercise: Exercise; set
                             <p className={styles.bestSet}>
                                 {formatWeight(best.weight)} <span className={styles.unit}>kg</span> × {best.reps}
                             </p>
-                            <p className="text-secondary">{formatShortDay(best.day)}</p>
+                            <p className="text-secondary">
+                                {best.day === today ? `Today · ${formatShortDay(best.day)}` : formatShortDay(best.day)}
+                            </p>
                         </section>
                     )}
                     {months.map(({ month, items }) => (
