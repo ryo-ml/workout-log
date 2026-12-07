@@ -24,7 +24,11 @@
 			"database_id": "2d664e99-bca5-475c-8dbf-7116a4d1de10",
 			"migrations_dir": "migrations"
 		}
-	]
+	],
+	"vars": {
+		"AUTH0_DOMAIN": "workout-log.jp.auth0.com",
+		"AUTH0_AUDIENCE": "https://workout-log/api"
+	}
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
@@ -42,7 +46,6 @@
 	 * Note: Use secrets to store sensitive data.
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
 	/**
 	 * Service Bindings (communicate between multiple Workers)
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
