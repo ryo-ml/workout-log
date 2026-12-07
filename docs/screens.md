@@ -1,13 +1,13 @@
 # Screen Specification
 
-Snapshots of the Figma design as of 2026-12-06 are in [design/](design/). The Figma file is the source of truth; the snapshots are not updated with every change.
+Snapshots of the Figma design as of 2026-12-07 are in [design/](design/). The Figma file is the source of truth; the snapshots are not updated with every change.
 
 | Image | Contents |
 |---|---|
 | [Flow](design/0-flow.png) | Screens and sheets, and how they lead to each other |
 | [Main screens](design/1-main-screens.png) | Sessions, Session, Exercises, Exercise history, Trash |
-| [Session states](design/2-session-states.png) | Swipe to delete, Undo, edit in place, the keypad, after recording a set |
-| [Sheets](design/3-sheets.png) | New session, Edit session, Choose exercise, Exercise form, Settings |
+| [Session states](design/2-session-states.png) | Swipe to delete, Undo, edit in place, the previous session, the keypad, after recording a set |
+| [Sheets](design/3-sheets.png) | New session, Edit session, Record set, Choose exercise, Notes, Exercise form, Settings |
 | [Loading, offline and errors](design/4-loading-offline-errors.png) | Skeletons, load errors, unsent and failed sets |
 | [Empty states](design/5-empty-states.png) | Each screen with nothing in it yet |
 | [Dark mode](design/6-dark-mode.png) | The main screens and sheets in dark |
