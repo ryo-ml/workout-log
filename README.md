@@ -34,7 +34,18 @@ npm run lint
 To open the app on a phone on the same network, run `npm run dev -- --host` and open the address it prints. Plain HTTP on the LAN is not a secure context, so browser APIs such as `crypto.randomUUID` and service workers are not available there; they are on localhost and in production.
 
 ## Deployment
-`npm run deploy` builds the frontend and deploys the Worker with Wrangler.
+The app runs at https://workout-log.ryo-ml.workers.dev.
+
+```sh
+npx wrangler login     # first time: log in to Cloudflare
+npx wrangler d1 migrations apply workout-log-db --remote   # only when there is a new migration
+npm run deploy         # builds the frontend and deploys the Worker
+curl https://workout-log.ryo-ml.workers.dev/api/health    # {"ok":true}
+```
+
+- **Configuration**: the build embeds the `VITE_` values from `.env` into the frontend, so `.env` must be filled in on the machine that deploys. The Worker reads the Auth0 domain and audience from `vars` in [wrangler.jsonc](wrangler.jsonc). None of these are secrets.
+- **Schema changes**: the production database holds real data. Add a new migration with `npx wrangler d1 migrations create workout-log-db <name>` and never edit one that has been applied. Apply it with `--remote` before `npm run deploy`, so the new code never runs against the old schema; a migration that removes or renames something the running code uses needs to go out in two steps.
+- **Auth0**: the app's URL must be in Allowed Callback URLs, Allowed Logout URLs and Allowed Web Origins of the Auth0 application, next to `http://localhost:5173`. Add it there when the URL changes, or login fails with a redirect_uri error.
 
 ## Licenses
 Third-party code and assets are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
