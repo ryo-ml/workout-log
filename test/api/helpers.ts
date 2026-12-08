@@ -1,15 +1,48 @@
 import { env } from "cloudflare:workers";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import type { z } from "zod";
+import { setKeysForTesting } from "../../worker/auth.ts";
 import app from "../../worker/index.ts";
 import type { createExerciseSchema, createSessionSchema, createSetSchema } from "../../worker/schemas.ts";
 
-/** Sends a request with a JSON body to the app, using the test bindings. */
+// The API checks access tokens against Auth0's public key. Tests use a key pair of their own instead,
+// so they can sign tokens without Auth0 or the network.
+const { publicKey, privateKey } = await generateKeyPair("RS256");
+setKeysForTesting(createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: "RS256" }] }));
+
+/** The Auth0 user id (sub) of the user that send and sendJson act as. */
+export const TEST_SUB = "auth0|test-user";
+
+/**
+ * An access token like the ones Auth0 issues for this API, signed with the test key.
+ * Override the claims to make an invalid one, e.g. { aud: "https://other/api" } or { exp: 0 }.
+ */
+export function makeToken(claims: JWTPayload = {}, key: CryptoKey = privateKey) {
+    return new SignJWT({
+        iss: `https://${env.AUTH0_DOMAIN}/`,
+        aud: env.AUTH0_AUDIENCE,
+        sub: TEST_SUB,
+        exp: Math.floor(Date.now() / 1000) + 60 * 60,
+        ...claims,
+    })
+        .setProtectedHeader({ alg: "RS256" })
+        .sign(key);
+}
+
+/** Sends a request to the app as the test user, with a valid access token and the test bindings. */
+export async function send(path: string, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    headers.set("authorization", `Bearer ${await makeToken()}`);
+    return app.request(path, { ...init, headers }, env);
+}
+
+/** Sends a request with a JSON body to the app as the test user. */
 export function sendJson(method: string, path: string, body: unknown) {
-    return app.request(path, {
+    return send(path, {
         method,
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
-    }, env);
+    });
 }
 
 type ExerciseInput = z.infer<typeof createExerciseSchema>;

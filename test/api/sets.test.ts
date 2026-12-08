@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
-import app from "../../worker/index.ts";
-import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
+import { TRASHED_AT, insertExercise, insertSession, insertSet, send, sendJson } from "./helpers.ts";
 
 /** Returns the ids of the sets in a session, ordered by position. */
 async function idsInOrder(sessionId: number) {
@@ -182,7 +181,7 @@ describe("DELETE /api/sets/:id", () => {
     it("deletes the set and returns 204", async () => {
         const { b } = await setUpFiveSets();
 
-        const res = await app.request(`/api/sets/${b.id}`, { method: "DELETE" }, env);
+        const res = await send(`/api/sets/${b.id}`, { method: "DELETE" });
 
         expect(res.status).toBe(204);
         expect(await res.text()).toBe("");
@@ -193,7 +192,7 @@ describe("DELETE /api/sets/:id", () => {
     it("renumbers the sets after the deleted one", async () => {
         const { session, a, b, c, d, e } = await setUpFiveSets();
 
-        await app.request(`/api/sets/${b.id}`, { method: "DELETE" }, env);
+        await send(`/api/sets/${b.id}`, { method: "DELETE" });
 
         expect(await idsInOrder(session.id)).toEqual([a.id, c.id, d.id, e.id]);
         expect(await positions(session.id)).toEqual([1, 2, 3, 4]);
@@ -205,7 +204,7 @@ describe("DELETE /api/sets/:id", () => {
     ] as const)("keeps positions contiguous when deleting %s", async (_label, key) => {
         const sets = await setUpFiveSets();
 
-        await app.request(`/api/sets/${sets[key].id}`, { method: "DELETE" }, env);
+        await send(`/api/sets/${sets[key].id}`, { method: "DELETE" });
 
         expect(await positions(sets.session.id)).toEqual([1, 2, 3, 4]);
     });
@@ -215,14 +214,14 @@ describe("DELETE /api/sets/:id", () => {
         const other = await insertSession();
         const otherSet = await insertSet({ session_id: other.id, exercise_id: exercise.id });
 
-        await app.request(`/api/sets/${b.id}`, { method: "DELETE" }, env);
+        await send(`/api/sets/${b.id}`, { method: "DELETE" });
 
         expect(await idsInOrder(other.id)).toEqual([otherSet.id]);
         expect(await positions(other.id)).toEqual([1]);
     });
 
     it("returns 404 when the set does not exist", async () => {
-        const res = await app.request("/api/sets/9999", { method: "DELETE" }, env);
+        const res = await send("/api/sets/9999", { method: "DELETE" });
 
         expect(res.status).toBe(404);
     });
@@ -232,7 +231,7 @@ describe("DELETE /api/sets/:id", () => {
         const session = await insertSession({ deleted_at: TRASHED_AT });
         const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/sets/${set.id}`, { method: "DELETE" }, env);
+        const res = await send(`/api/sets/${set.id}`, { method: "DELETE" });
 
         expect(res.status).toBe(404);
         const row = await env.DB.prepare("SELECT * FROM sets WHERE id = ?").bind(set.id).first();
@@ -240,7 +239,7 @@ describe("DELETE /api/sets/:id", () => {
     });
 
     it("returns 400 when the id is not a number", async () => {
-        const res = await app.request("/api/sets/abc", { method: "DELETE" }, env);
+        const res = await send("/api/sets/abc", { method: "DELETE" });
 
         expect(res.status).toBe(400);
     });

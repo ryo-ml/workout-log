@@ -20,6 +20,10 @@
 | GET | /api/trash/sessions | Get all sessions in the trash | 200 |
 | POST | /api/trash/sessions/:id/restore | Restore the specified session from the trash | 200 |
 | DELETE | /api/trash/sessions/:id | Permanently delete the specified session and its sets | 204 |
+| GET | /api/health | Check that the Worker is running. The only path that needs no access token | 200 |
+
+## Authentication
+Every request except `GET /api/health` needs an Auth0 access token for this API, in the header `Authorization: Bearer <token>`. The Worker checks the token's signature against Auth0's public keys, its issuer (`https://<AUTH0_DOMAIN>/`), its audience (`AUTH0_AUDIENCE`) and its expiry. Both values are `vars` in `wrangler.jsonc`.
 
 ## Conventions
 - Request and response bodies are JSON. Keys are snake_case and match the database columns (see [database.md](database.md)).
@@ -29,6 +33,7 @@
 | Status | When |
 |---|---|
 | 400 Bad Request | The `:id` is not a positive integer, the body fails validation, or the body refers to an exercise that does not exist |
+| 401 Unauthorized | The access token is missing, or not valid for this API. The body is `{ "error": "unauthorized" }` |
 | 404 Not Found | The resource in the URL does not exist. Outside `/api/trash`, a session in the trash and its sets count as not existing |
 | 409 Conflict | `DELETE /api/exercises/:id` on an exercise that is still used by sets |
 

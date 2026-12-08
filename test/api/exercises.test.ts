@@ -1,11 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
-import app from "../../worker/index.ts";
-import { TRASHED_AT, insertExercise, insertSession, insertSet, sendJson } from "./helpers.ts";
+import { TRASHED_AT, insertExercise, insertSession, insertSet, send, sendJson } from "./helpers.ts";
 
 describe("GET /api/exercises", () => {
     it("returns an empty array when there are no exercises", async () => {
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual([]);
@@ -15,7 +14,7 @@ describe("GET /api/exercises", () => {
         await insertExercise({ name: "Squat", category: "legs" });
         await insertExercise({ name: "Bench Press", category: "push" });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(res.status).toBe(200);
         expect(await res.json()).toMatchObject([
@@ -27,7 +26,7 @@ describe("GET /api/exercises", () => {
     it("returns null for last_day and last_set when the exercise has no sets", async () => {
         const exercise = await insertExercise();
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toEqual([{ ...exercise, last_day: null, last_set: null }]);
     });
@@ -43,7 +42,7 @@ describe("GET /api/exercises", () => {
         await insertSet({ session_id: newer.id, exercise_id: exercise.id, weight: 60, reps: 10 });
         await insertSet({ session_id: newer.id, exercise_id: exercise.id, weight: 62.5, reps: 8 });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([
             { id: exercise.id, last_day: "2026-12-03", last_set: { weight: 62.5, reps: 8 } },
@@ -56,7 +55,7 @@ describe("GET /api/exercises", () => {
         await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 2, weight: 62.5 });
         await insertSet({ session_id: session.id, exercise_id: exercise.id, position: 1, weight: 60 });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([{ last_set: { weight: 62.5 } }]);
     });
@@ -68,7 +67,7 @@ describe("GET /api/exercises", () => {
         await insertSet({ session_id: evening.id, exercise_id: exercise.id, weight: 70 });
         await insertSet({ session_id: morning.id, exercise_id: exercise.id, weight: 65 });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([{ last_set: { weight: 70 } }]);
     });
@@ -80,7 +79,7 @@ describe("GET /api/exercises", () => {
         await insertSet({ session_id: session.id, exercise_id: squat.id, weight: 100 });
         await insertSet({ session_id: session.id, exercise_id: lunge.id, weight: 20 });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([
             { id: squat.id, last_set: { weight: 100 } },
@@ -95,7 +94,7 @@ describe("GET /api/exercises", () => {
         await insertSet({ session_id: session.id, exercise_id: exercise.id, weight: 60 });
         await insertSet({ session_id: trashed.id, exercise_id: exercise.id, weight: 80 });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([{ last_day: "2026-12-01", last_set: { weight: 60 } }]);
     });
@@ -105,7 +104,7 @@ describe("GET /api/exercises", () => {
         const trashed = await insertSession({ deleted_at: TRASHED_AT });
         await insertSet({ session_id: trashed.id, exercise_id: exercise.id });
 
-        const res = await app.request("/api/exercises", {}, env);
+        const res = await send("/api/exercises");
 
         expect(await res.json()).toMatchObject([{ last_day: null, last_set: null }]);
     });
@@ -240,7 +239,7 @@ describe("DELETE /api/exercises/:id", () => {
     it("deletes the exercise and returns 204", async () => {
         const exercise = await insertExercise();
 
-        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+        const res = await send(`/api/exercises/${exercise.id}`, { method: "DELETE" });
 
         expect(res.status).toBe(204);
         expect(await res.text()).toBe("");
@@ -250,7 +249,7 @@ describe("DELETE /api/exercises/:id", () => {
 
     it("does not give the id of a deleted exercise to a new one", async () => {
         const exercise = await insertExercise();
-        await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+        await send(`/api/exercises/${exercise.id}`, { method: "DELETE" });
 
         const res = await sendJson("POST", "/api/exercises", { name: "Leg Press", category: "legs" });
 
@@ -264,7 +263,7 @@ describe("DELETE /api/exercises/:id", () => {
         const session = await insertSession();
         await insertSet({ session_id: session.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+        const res = await send(`/api/exercises/${exercise.id}`, { method: "DELETE" });
 
         expect(res.status).toBe(409);
         const row = await env.DB.prepare("SELECT * FROM exercises WHERE id = ?").bind(exercise.id).first();
@@ -276,7 +275,7 @@ describe("DELETE /api/exercises/:id", () => {
         const session = await insertSession({ deleted_at: TRASHED_AT });
         await insertSet({ session_id: session.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/exercises/${exercise.id}`, { method: "DELETE" }, env);
+        const res = await send(`/api/exercises/${exercise.id}`, { method: "DELETE" });
 
         expect(res.status).toBe(409);
         const row = await env.DB.prepare("SELECT * FROM exercises WHERE id = ?").bind(exercise.id).first();
@@ -284,13 +283,13 @@ describe("DELETE /api/exercises/:id", () => {
     });
 
     it("returns 404 when the exercise does not exist", async () => {
-        const res = await app.request("/api/exercises/9999", { method: "DELETE" }, env);
+        const res = await send("/api/exercises/9999", { method: "DELETE" });
 
         expect(res.status).toBe(404);
     });
 
     it("returns 400 when the id is not a number", async () => {
-        const res = await app.request("/api/exercises/abc", { method: "DELETE" }, env);
+        const res = await send("/api/exercises/abc", { method: "DELETE" });
 
         expect(res.status).toBe(400);
     });
@@ -302,7 +301,7 @@ describe("GET /api/exercises/:id/sets", () => {
         const session = await insertSession({ day: "2026-12-04" });
         const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${exercise.id}/sets`);
 
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual([{ ...set, day: "2026-12-04" }]);
@@ -320,7 +319,7 @@ describe("GET /api/exercises/:id/sets", () => {
         const newerSecond = await insertSet({ session_id: newer.id, exercise_id: exercise.id, position: 2 });
         const newerFirst = await insertSet({ session_id: newer.id, exercise_id: exercise.id, position: 1 });
 
-        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${exercise.id}/sets`);
 
         const sets = (await res.json()) as { id: number }[];
         expect(sets.map((s) => s.id)).toEqual([newerFirst.id, newerSecond.id, middleSet.id, olderSet.id]);
@@ -333,7 +332,7 @@ describe("GET /api/exercises/:id/sets", () => {
         const morningSet = await insertSet({ session_id: morning.id, exercise_id: exercise.id });
         const eveningSet = await insertSet({ session_id: evening.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${exercise.id}/sets`);
 
         const sets = (await res.json()) as { id: number }[];
         expect(sets.map((s) => s.id)).toEqual([eveningSet.id, morningSet.id]);
@@ -346,7 +345,7 @@ describe("GET /api/exercises/:id/sets", () => {
         const squatSet = await insertSet({ session_id: session.id, exercise_id: squat.id });
         await insertSet({ session_id: session.id, exercise_id: bench.id });
 
-        const res = await app.request(`/api/exercises/${squat.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${squat.id}/sets`);
 
         const sets = (await res.json()) as { id: number }[];
         expect(sets.map((s) => s.id)).toEqual([squatSet.id]);
@@ -359,7 +358,7 @@ describe("GET /api/exercises/:id/sets", () => {
         const set = await insertSet({ session_id: session.id, exercise_id: exercise.id });
         await insertSet({ session_id: trashed.id, exercise_id: exercise.id });
 
-        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${exercise.id}/sets`);
 
         const sets = (await res.json()) as { id: number }[];
         expect(sets.map((s) => s.id)).toEqual([set.id]);
@@ -368,20 +367,20 @@ describe("GET /api/exercises/:id/sets", () => {
     it("returns an empty array when the exercise has no sets", async () => {
         const exercise = await insertExercise();
 
-        const res = await app.request(`/api/exercises/${exercise.id}/sets`, {}, env);
+        const res = await send(`/api/exercises/${exercise.id}/sets`);
 
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual([]);
     });
 
     it("returns 404 when the exercise does not exist", async () => {
-        const res = await app.request("/api/exercises/9999/sets", {}, env);
+        const res = await send("/api/exercises/9999/sets");
 
         expect(res.status).toBe(404);
     });
 
     it("returns 400 when the id is not a number", async () => {
-        const res = await app.request("/api/exercises/abc/sets", {}, env);
+        const res = await send("/api/exercises/abc/sets");
 
         expect(res.status).toBe(400);
     });
