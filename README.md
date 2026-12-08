@@ -2,6 +2,8 @@
 
 A personal log of strength training, made for recording sets on an iPhone between sets. It records each set (exercise, weight and reps) and shows what was done last time, to decide the weight for today.
 
+The app is for my own use, so sign-ups are closed: [the live app](https://workout-log.ryo-ml.workers.dev) shows only the login page to others. To see the screens, look at the snapshots of the design in [docs/design/](docs/design/), described in [Screens](docs/screens.md). To try it, run it locally (see [Development](#development)) with your own Auth0 tenant: put its values in [src/auth0.ts](src/auth0.ts) and in `vars` in [wrangler.jsonc](wrangler.jsonc).
+
 ## Documents
 | Document | Contents |
 |---|---|
@@ -30,14 +32,12 @@ npm test               # all tests
 npm run lint
 ```
 
-To open the app on a phone on the same network, run `npm run dev -- --host` and open the address it prints. Plain HTTP on the LAN is not a secure context, so browser APIs such as `crypto.randomUUID` and service workers are not available there; they are on localhost and in production.
-
 ## Deployment
 The app runs at https://workout-log.ryo-ml.workers.dev.
 
 Every push to main deploys it. [ci](.github/workflows/ci.yaml) runs type check, lint and tests on every branch; when it passes on main, [cd](.github/workflows/cd.yaml) takes the same commit, applies new migrations to the production database, builds and deploys the Worker, then checks `/api/health`.
 
-The workflow needs one secret in the GitHub repository (Settings → Secrets and variables → Actions → Secrets): `CLOUDFLARE_API_TOKEN`, a Cloudflare API token from the "Edit Cloudflare Workers" template, with D1: Edit added. Everything else is in the repository.
+The workflow needs one secret, `CLOUDFLARE_API_TOKEN`, in the `production` environment of the GitHub repository (Settings → Environments → production → Environment secrets). The environment only allows main, so a workflow changed on another branch cannot read the token. The token is a Cloudflare account API token (Manage account → Account API tokens) for the entire account, with Workers Scripts: Edit, D1: Edit and Account Settings: Read. Everything else is in the repository.
 
 To deploy by hand instead, for example from a branch:
 

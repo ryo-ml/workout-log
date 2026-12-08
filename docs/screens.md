@@ -205,6 +205,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 
 ### Offline and failed sets
 - **Offline**: when there is no connection, a banner under the top bar says "Offline. New sets are kept on this phone and sent when you're back online." A set recorded while offline is added to the list at once and marked "Not sent". It is sent when the connection comes back.
+  - For now unsent sets are kept only while the app stays open: reloading the page, or iOS closing the tab in the background, loses them. Keeping them on the phone across reloads is still open; see [Open Questions](#open-questions).
 - **Failed**: when the API rejects a set or sending fails for another reason, the set is marked "Not saved · Retry" in red. Tapping Retry sends it again.
 
 ### Empty states
@@ -266,5 +267,5 @@ Inter, with one text style per role. The same styles are used in light and dark.
 - Secondary text uses `text/secondary`. `text/muted` is only for placeholders and disabled text.
 
 ## Open Questions
-- **Offline queue**: Where are unsent sets kept (IndexedDB is the likely choice), and can a set be fixed or deleted while it is still "Not sent"?
+- **Offline queue**: Unsent sets are kept in memory only, so they are lost on reload. Where should they be kept to survive it (IndexedDB is the likely choice), and can a set be fixed or deleted while it is still "Not sent"?
 - **Paging**: If lists are ever loaded in pages, the counts must come from the API. See [Counts](#counts).
