@@ -1,3 +1,4 @@
+import { useAuth0 } from "@auth0/auth0-react";
 import { MoonIcon, PhoneIcon, SunIcon } from "../../components/icons.tsx";
 import SegmentedControl from "../../components/SegmentedControl.tsx";
 import Sheet from "../../components/Sheet.tsx";
@@ -10,9 +11,14 @@ const appearanceOptions: { value: ThemeChoice; label: string; icon: React.ReactN
     { value: "dark", label: "Dark", icon: <MoonIcon size={16} /> },
 ];
 
-/** Appearance. A choice applies at once, so there is only Done. */
+/** Appearance and the account. A choice applies at once, so there is only Done. */
 export default function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     const theme = useThemeChoice();
+    const { user, logout } = useAuth0();
+
+    // Forgets the tokens on this device, ends the login at Auth0, then comes back here,
+    // where RequireAuth sends the browser to the login page. No confirmation: logging in again is cheap.
+    const logOut = () => logout({ logoutParams: { returnTo: window.location.origin } });
 
     return (
         <Sheet
@@ -30,6 +36,14 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
                     labelledBy="settings-appearance"
                 />
                 <p className="text-secondary">System follows the phone setting. Saved on this device only.</p>
+            </div>
+
+            <div className={styles.group}>
+                <span className="text-label-caps">Account</span>
+                <div className={styles.accountRow}>
+                    <p className="text-secondary">Logged in as {user?.email}</p>
+                    <button type="button" className={`btn btn-secondary text-body ${styles.logOut}`} onClick={logOut}>Log out</button>
+                </div>
             </div>
         </Sheet>
     );

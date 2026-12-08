@@ -3,3 +3,23 @@
     flex-direction: column;
     gap: 8px;
 }
+
+.accountRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.accountRow p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* .btn fills the width; here it sits beside the email, as wide as its label. */
+.logOut {
+    flex: none;
+    width: auto;
+    padding: 0 24px;
+}
