@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
+import { auth0 } from "../shared/auth0.ts";
 
 /** The Hono environment of every route behind requireAuth: the bindings, and the logged-in user's id. */
 export type AppEnv = { Bindings: Env; Variables: { userId: number } };
@@ -17,7 +18,7 @@ export function setKeysForTesting(keys: JWTVerifyGetKey) {
  * The user's id in the users table is passed on as c.var.userId.
  */
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
-    const payload = await verify(c.req.header("authorization"), c.env);
+    const payload = await verify(c.req.header("authorization"));
     if (!payload?.sub) return c.json({ error: "unauthorized" }, 401);
     c.set("userId", await userIdFor(payload.sub, c.env.DB));
     await next();
@@ -50,16 +51,16 @@ async function userIdFor(sub: string, db: D1Database): Promise<number> {
 }
 
 /** The claims of the token in "Bearer <token>", or null when there is none or it is not valid for this API. */
-async function verify(header: string | undefined, env: Env): Promise<JWTPayload | null> {
+async function verify(header: string | undefined): Promise<JWTPayload | null> {
     if (!header?.startsWith("Bearer ")) return null;
     const token = header.slice("Bearer ".length);
 
-    jwks ??= createRemoteJWKSet(new URL(`https://${env.AUTH0_DOMAIN}/.well-known/jwks.json`));
+    jwks ??= createRemoteJWKSet(new URL(`https://${auth0.domain}/.well-known/jwks.json`));
     try {
         // Checks the signature, the issuer, the audience and the expiry.
         const { payload } = await jwtVerify(token, jwks, {
-            issuer: `https://${env.AUTH0_DOMAIN}/`,
-            audience: env.AUTH0_AUDIENCE,
+            issuer: `https://${auth0.domain}/`,
+            audience: auth0.audience,
         });
         return payload;
     } catch {

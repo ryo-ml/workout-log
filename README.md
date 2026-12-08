@@ -2,7 +2,7 @@
 
 A personal log of strength training, made for recording sets on an iPhone between sets. It records each set (exercise, weight and reps) and shows what was done last time, to decide the weight for today.
 
-The app is for my own use, so sign-ups are closed: [the live app](https://workout-log.ryo-ml.workers.dev) shows only the login page to others. To see the screens, look at the snapshots of the design in [docs/design/](docs/design/), described in [Screens](docs/screens.md). To try it, run it locally (see [Development](#development)) with your own Auth0 tenant: put its values in [src/auth0.ts](src/auth0.ts) and in `vars` in [wrangler.jsonc](wrangler.jsonc).
+The app is for my own use, so sign-ups are closed: [the live app](https://workout-log.ryo-ml.workers.dev) shows only the login page to others. To see the screens, look at the snapshots of the design in [docs/design/](docs/design/), described in [Screens](docs/screens.md). To try it, run it locally (see [Development](#development)) with your own Auth0 tenant: put its values in [shared/auth0.ts](shared/auth0.ts).
 
 ## Documents
 | Document | Contents |
@@ -48,7 +48,7 @@ npm run deploy         # builds the frontend and deploys the Worker
 curl https://workout-log.ryo-ml.workers.dev/api/health    # {"ok":true}
 ```
 
-- **Configuration**: the frontend's Auth0 domain, client ID and API audience are in [src/auth0.ts](src/auth0.ts), the same for development and production. The Worker reads the domain and audience from `vars` in [wrangler.jsonc](wrangler.jsonc), where the Cloudflare account ID also is. None of these are secrets, so they are committed; only the Cloudflare API token is secret.
+- **Configuration**: the Auth0 domain, client ID and API audience are in [shared/auth0.ts](shared/auth0.ts), used by both the frontend and the Worker, the same for development and production. The Cloudflare account ID is in [wrangler.jsonc](wrangler.jsonc). None of these are secrets, so they are committed; only the Cloudflare API token is secret.
 - **Schema changes**: the production database holds real data. Add a new migration with `npx wrangler d1 migrations create workout-log-db <name>` and never edit one that has been applied. Migrations are applied before the deploy, so the new code never runs against the old schema; a migration that removes or renames something the running code uses needs to go out in two steps.
 - **Auth0**: the app's URL must be in Allowed Callback URLs, Allowed Logout URLs and Allowed Web Origins of the Auth0 application, next to `http://localhost:5173`. Add it there when the URL changes, or login fails with a redirect_uri error.
 

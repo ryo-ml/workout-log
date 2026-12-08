@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import type { z } from "zod";
+import { auth0 } from "../../shared/auth0.ts";
 import { setKeysForTesting } from "../../worker/auth.ts";
 import app from "../../worker/index.ts";
 import type { createExerciseSchema, createSessionSchema, createSetSchema } from "../../worker/schemas.ts";
@@ -41,8 +42,8 @@ export async function userIdOf(sub: string): Promise<number> {
  */
 export function makeToken(claims: JWTPayload = {}, key: CryptoKey = privateKey) {
     return new SignJWT({
-        iss: `https://${env.AUTH0_DOMAIN}/`,
-        aud: env.AUTH0_AUDIENCE,
+        iss: `https://${auth0.domain}/`,
+        aud: auth0.audience,
         sub: TEST_SUB,
         exp: Math.floor(Date.now() / 1000) + 60 * 60,
         ...claims,

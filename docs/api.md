@@ -23,7 +23,7 @@
 | GET | /api/health | Check that the Worker is running. The only path that needs no access token | 200 |
 
 ## Authentication
-Every request except `GET /api/health` needs an Auth0 access token for this API, in the header `Authorization: Bearer <token>`. The Worker checks the token's signature against Auth0's public keys, its issuer (`https://<AUTH0_DOMAIN>/`), its audience (`AUTH0_AUDIENCE`) and its expiry. Both values are `vars` in `wrangler.jsonc`.
+Every request except `GET /api/health` needs an Auth0 access token for this API, in the header `Authorization: Bearer <token>`. The Worker checks the token's signature against Auth0's public keys, its issuer (`https://<AUTH0_DOMAIN>/`), its audience (`AUTH0_AUDIENCE`) and its expiry. Both come from [shared/auth0.ts](../shared/auth0.ts), which the frontend uses to log in.
 
 Each request acts for the user in the token. The user is added to `users` on their first request (see [database.md](database.md)). A user only sees and changes their own exercises, sessions and sets: another user's data answers 404, as if it did not exist, and another user's exercise in a request body answers 400, like an exercise that does not exist.
 

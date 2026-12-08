@@ -6,7 +6,7 @@ import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
-import { auth0 } from "./auth0.ts";
+import { auth0 } from "../shared/auth0.ts";
 import RequireAuth from "./components/RequireAuth.tsx";
 import "./theme.ts";
 import { router } from "./router.tsx";
