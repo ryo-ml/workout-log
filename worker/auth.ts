@@ -28,6 +28,14 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
  * Sign-ups are closed in Auth0, so only users added there get a valid token and reach this.
  */
 async function userIdFor(sub: string, db: D1Database): Promise<number> {
+    // Read first: after the first request the user is always there, and a read is cheaper than a write in D1.
+    const existing = await db
+        .prepare("SELECT id FROM users WHERE auth0_sub = ?")
+        .bind(sub)
+        .first<{ id: number }>();
+    if (existing) return existing.id;
+
+    // An upsert, not a plain INSERT: two first requests at once would both get here.
     // DO UPDATE rather than DO NOTHING, so RETURNING gives the existing row too.
     const user = await db
         .prepare(`

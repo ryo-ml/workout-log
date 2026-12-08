@@ -36,6 +36,20 @@ describe("users", () => {
         expect(results).toHaveLength(1);
     });
 
+    it("adds a user only once when their first requests arrive together", async () => {
+        const responses = await Promise.all([
+            send("/api/sessions", {}, "auth0|new-user"),
+            send("/api/sessions", {}, "auth0|new-user"),
+        ]);
+
+        expect(responses.map((r) => r.status)).toEqual([200, 200]);
+        const { results } = await env.DB
+            .prepare("SELECT * FROM users WHERE auth0_sub = ?")
+            .bind("auth0|new-user")
+            .all();
+        expect(results).toHaveLength(1);
+    });
+
     it("gives the data a user creates to that user", async () => {
         const res = await sendJson("POST", "/api/exercises", { name: "Squat", category: "legs" }, OTHER_SUB);
 
