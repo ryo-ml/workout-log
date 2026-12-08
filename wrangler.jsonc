@@ -5,6 +5,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "workout-log",
+	"account_id": "a32d81d16809899769416d8241783d7d",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-11-17",
 	"assets": {
