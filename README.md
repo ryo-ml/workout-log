@@ -23,6 +23,7 @@ The frontend and the API are served by one Worker: `/api/*` goes to the Worker, 
 ## Development
 ```sh
 npm install
+cp .env.example .env   # first time: fill in the Auth0 domain, client ID and API audience
 npx wrangler d1 migrations apply workout-log-db --local   # first time, and after adding a migration
 npm run dev            # http://localhost:5173, with the API and a local D1
 npm test               # all tests
