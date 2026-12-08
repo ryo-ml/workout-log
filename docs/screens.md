@@ -8,7 +8,7 @@ Snapshots of the Figma design as of 2026-12-07 are in [design/](design/). The Fi
 | [Main screens](design/1-main-screens.png) | Sessions, Session, Exercises, Exercise history, Trash |
 | [Session states](design/2-session-states.png) | Swipe to delete, Undo, edit in place, the previous session, the keypad, after recording a set |
 | [Sheets](design/3-sheets.png) | New session, Edit session, Record set, Choose exercise, Notes, Exercise form, Settings |
-| [Loading, offline and errors](design/4-loading-offline-errors.png) | Skeletons, load errors, unsent and failed sets |
+| [Loading, offline and errors](design/4-loading-offline-errors.png) | Skeletons, load errors, unsent and failed sets, login error |
 | [Empty states](design/5-empty-states.png) | Each screen with nothing in it yet |
 | [Dark mode](design/6-dark-mode.png) | The main screens and sheets in dark |
 
@@ -49,7 +49,7 @@ One screen per main purpose. Tasks that are small or must not take the user away
 | Choose exercise | Record set, Session (a set being edited) | Pick the exercise for the next set, or add a new one on the spot |
 | Exercise form | Exercises (Add), Exercise history (Edit), Choose exercise | Add an exercise, or rename, recategorize or delete it |
 | Previous session | Session | See every set of the previous session with the same category, read only |
-| Settings | Sessions | Choose System, Light or Dark appearance |
+| Settings | Sessions | Choose System, Light or Dark appearance, or log out |
 
 ### Transitions
 How the screens and sheets lead to each other is drawn in [Flow](design/0-flow.png) (and on the Flow page in Figma). The rules below are not visible in the drawing.
@@ -183,6 +183,7 @@ An exercise is deleted from the Exercise form sheet, opened with Edit on Exercis
 - **Exercise form**: name, category and weight step. Opened from Add, it is empty (weight step 2.5 kg) and has no Delete. Opened from Edit, it has Delete exercise.
 - **Previous session**: the day, the category chip, every set in recorded order and the notes. Read only, with Close instead of Cancel and Save.
 - **Settings**: Appearance with three options, each an icon and a label: System (phone), Light (sun) and Dark (moon). A choice applies at once, so there is no Cancel or Save, only Done. See [Dark mode](#dark-mode).
+  Account shows "Logged in as" and the email, with Log out as a secondary button beside it. Log out has no confirmation, since logging in again is cheap: it ends the login on this phone and at Auth0, then the Auth0 login page opens.
 
 ## Recording Details
 ### Entering weight and reps
@@ -226,6 +227,7 @@ Each empty state has an icon, a title and one sentence, and a button when there 
   - Placeholder bars have fixed widths: three widths (such as 45%, 35% and 55%) repeat row by row. No random widths, so the screen does not flicker and screenshots stay the same.
   - On Sessions, the bottom button is a gray block until it is known whether today's session exists (Start or Continue).
 - **Load failed**: the same layout as the empty states, with a cloud-off icon, "Couldn't load sessions" (or exercises, this session, …), one sentence and Retry as a secondary button. On Sessions, the bottom button is hidden, since Start and Continue cannot be told apart.
+- **Login failed**: when Auth0 sends back an error (such as access denied, or a setup mistake), a screen with only the alert-circle icon, "Couldn't log in", Auth0's message and Try again, which opens the login page again. No top bar or tab bar, since nothing can load without login. A wrong password never gets here: Auth0's login page shows it and asks again.
 
 ## Appearance
 ### Dark mode
