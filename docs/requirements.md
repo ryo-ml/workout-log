@@ -6,7 +6,7 @@ What the app is for and what it must do. How the app meets these is described in
 A personal log of strength training. During a workout it records each set (exercise, weight and reps), and it shows what was done last time, to decide the weight for today.
 
 ## Users
-One person, the owner. Workouts follow a Push, Pull and Legs split, and each session has one of these categories.
+Mainly one person, the owner. The owner can add a few other people, each with their own data. Workouts follow a Push, Pull and Legs split, and each session has one of these categories.
 
 The app is used mainly on an iPhone at the gym, between sets, and sometimes on a PC at home.
 
@@ -57,7 +57,7 @@ Recording a set is by far the most frequent task, done dozens of times per sessi
 How the screens meet these is in [Recording a set](screens.md#recording-a-set).
 
 ## Non-functional Requirements
-- **Access**: Only the owner can open the app or call the API. There are no accounts or sign-up in the app itself.
+- **Access**: The app and the API need a login (Auth0). There is no sign-up: the owner adds users in Auth0, and each user sees only their own data.
 - **Devices**: iPhone Safari first, at a width of 390 pt. Desktop browsers are also supported. Light and dark appearance.
 - **Offline**: Sets recorded without a connection are kept on the phone and sent when the connection is back. Opening the app without a connection is also expected (not built yet; it needs HTTPS, so it comes after deployment).
 - **Data**: Data is kept until the owner deletes it. A session moved to the trash stays there until it is deleted forever. Deleting an exercise never deletes sets.
@@ -67,7 +67,7 @@ How the screens meet these is in [Recording a set](screens.md#recording-a-set).
 - Rest timer between sets
 - Workout templates or plans
 - Charts of the history (a list first, charts later if needed)
-- Multiple users
+- Sign-up by users themselves, and sharing data between users
 
 ## Open Questions
 - Should switching to another exercise in the middle of a session (supersets, alternating exercises) be as easy as recording the same one?

@@ -15,6 +15,7 @@ The Figma file is the source of truth for the design. Change the design there fi
 ## Stack
 - **Frontend**: React, React Router and Vite, styled with CSS modules
 - **Backend**: Cloudflare Workers with Hono, validated with Zod
+- **Auth**: Auth0. The frontend logs in with `@auth0/auth0-react`; the API checks the access token with `jose`
 - **Database**: Cloudflare D1 (SQLite), migrations in [migrations/](migrations/)
 - **Tests**: Vitest, the API in the Workers runtime and the UI in jsdom
 

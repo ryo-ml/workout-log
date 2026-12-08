@@ -25,16 +25,18 @@
 ## Authentication
 Every request except `GET /api/health` needs an Auth0 access token for this API, in the header `Authorization: Bearer <token>`. The Worker checks the token's signature against Auth0's public keys, its issuer (`https://<AUTH0_DOMAIN>/`), its audience (`AUTH0_AUDIENCE`) and its expiry. Both values are `vars` in `wrangler.jsonc`.
 
+Each request acts for the user in the token. The user is added to `users` on their first request (see [database.md](database.md)). A user only sees and changes their own exercises, sessions and sets: another user's data answers 404, as if it did not exist, and another user's exercise in a request body answers 400, like an exercise that does not exist.
+
 ## Conventions
-- Request and response bodies are JSON. Keys are snake_case and match the database columns (see [database.md](database.md)).
+- Request and response bodies are JSON. Keys are snake_case and match the database columns (see [database.md](database.md)). Exercises and sessions in responses include `user_id`, which is always the user of the request.
 - POST and PATCH return the created or updated row. DELETE returns no body.
 - Errors return a JSON body of the form `{ "error": "..." }`, except validation errors (400), which return the validator's own body.
 
 | Status | When |
 |---|---|
-| 400 Bad Request | The `:id` is not a positive integer, the body fails validation, or the body refers to an exercise that does not exist |
+| 400 Bad Request | The `:id` is not a positive integer, the body fails validation, or the body refers to an exercise that does not exist or belongs to another user |
 | 401 Unauthorized | The access token is missing, or not valid for this API. The body is `{ "error": "unauthorized" }` |
-| 404 Not Found | The resource in the URL does not exist. Outside `/api/trash`, a session in the trash and its sets count as not existing |
+| 404 Not Found | The resource in the URL does not exist or belongs to another user. Outside `/api/trash`, a session in the trash and its sets count as not existing |
 | 409 Conflict | `DELETE /api/exercises/:id` on an exercise that is still used by sets |
 
 ## Request bodies
