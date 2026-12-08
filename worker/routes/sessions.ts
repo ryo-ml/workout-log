@@ -1,12 +1,14 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
+import type { AppEnv } from "../auth.ts";
 import { createSessionSchema, createSetSchema, idParamSchema, updateSessionSchema } from "../schemas.ts";
 
-const router = new Hono<{ Bindings: Env }>();
+const router = new Hono<AppEnv>();
 
 router.get("/", async (c) => {
     const { results } = await c.env.DB
-        .prepare("SELECT * FROM sessions WHERE deleted_at IS NULL ORDER BY day DESC, id DESC")
+        .prepare("SELECT * FROM sessions WHERE user_id = ? AND deleted_at IS NULL ORDER BY day DESC, id DESC")
+        .bind(c.var.userId)
         .all();
     return c.json(results);
 });
@@ -14,8 +16,8 @@ router.get("/", async (c) => {
 router.post("/", zValidator("json", createSessionSchema), async (c) => {
     const { day, notes, category } = c.req.valid("json");
     const row = await c.env.DB
-        .prepare("INSERT INTO sessions (day, notes, category) VALUES (?, ?, ?) RETURNING *")
-        .bind(day, notes ?? null, category)
+        .prepare("INSERT INTO sessions (user_id, day, notes, category) VALUES (?, ?, ?, ?) RETURNING *")
+        .bind(c.var.userId, day, notes ?? null, category)
         .first();
     return c.json(row, 201);
 });
@@ -23,8 +25,8 @@ router.post("/", zValidator("json", createSessionSchema), async (c) => {
 router.get("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const row = await c.env.DB
-        .prepare("SELECT * FROM sessions WHERE id = ? AND deleted_at IS NULL")
-        .bind(id)
+        .prepare("SELECT * FROM sessions WHERE id = ? AND user_id = ? AND deleted_at IS NULL")
+        .bind(id, c.var.userId)
         .first();
     if (!row) {
         return c.json({ error: "session not found" }, 404);
@@ -43,10 +45,10 @@ router.patch(
             .prepare(`
                 UPDATE sessions
                 SET day = COALESCE(?, day), notes = CASE WHEN ? THEN ? ELSE notes END, category = COALESCE(?, category)
-                WHERE id = ? AND deleted_at IS NULL
+                WHERE id = ? AND user_id = ? AND deleted_at IS NULL
                 RETURNING *
             `)
-            .bind(day ?? null, notes !== undefined ? 1 : 0, notes ?? null, category ?? null, id)
+            .bind(day ?? null, notes !== undefined ? 1 : 0, notes ?? null, category ?? null, id, c.var.userId)
             .first();
         if (!row) {
             return c.json({ error: "session not found" }, 404);
@@ -62,9 +64,9 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
         .prepare(`
             UPDATE sessions
             SET deleted_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
-            WHERE id = ? AND deleted_at IS NULL
+            WHERE id = ? AND user_id = ? AND deleted_at IS NULL
         `)
-        .bind(id)
+        .bind(id, c.var.userId)
         .run();
     if (meta.changes === 0) {
         return c.json({ error: "session not found" }, 404);
@@ -76,8 +78,8 @@ router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     // An empty list cannot tell "no sets yet" from "no such session", so check the session first.
     const session = await c.env.DB
-        .prepare("SELECT 1 FROM sessions WHERE id = ? AND deleted_at IS NULL")
-        .bind(id)
+        .prepare("SELECT 1 FROM sessions WHERE id = ? AND user_id = ? AND deleted_at IS NULL")
+        .bind(id, c.var.userId)
         .first();
     if (!session) {
         return c.json({ error: "session not found" }, 404);
@@ -98,16 +100,17 @@ router.post(
         const { id } = c.req.valid("param");
         const { exercise_id, weight, reps } = c.req.valid("json");
         const session = await c.env.DB
-            .prepare("SELECT 1 FROM sessions WHERE id = ? AND deleted_at IS NULL")
-            .bind(id)
+            .prepare("SELECT 1 FROM sessions WHERE id = ? AND user_id = ? AND deleted_at IS NULL")
+            .bind(id, c.var.userId)
             .first();
         if (!session) {
             return c.json({ error: "session not found" }, 404);
         }
 
+        // Only the user's own exercises: another user's counts as not existing.
         const exercise = await c.env.DB
-            .prepare("SELECT 1 FROM exercises WHERE id = ?")
-            .bind(exercise_id)
+            .prepare("SELECT 1 FROM exercises WHERE id = ? AND user_id = ?")
+            .bind(exercise_id, c.var.userId)
             .first();
         if (!exercise) {
             return c.json({ error: "exercise not found" }, 400);

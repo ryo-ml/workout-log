@@ -1,6 +1,9 @@
 import { createMiddleware } from "hono/factory";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
 
+/** The Hono environment of every route behind requireAuth: the bindings, and the logged-in user's id. */
+export type AppEnv = { Bindings: Env; Variables: { userId: number } };
+
 /** Auth0's public keys. Fetched on first use, then cached for the life of the Worker instance. */
 let jwks: JWTVerifyGetKey | undefined;
 
@@ -11,14 +14,32 @@ export function setKeysForTesting(keys: JWTVerifyGetKey) {
 
 /**
  * Lets a request through only with a valid Auth0 access token for this API; otherwise 401.
- * The user's Auth0 id (the token's sub) is passed on as c.var.sub.
+ * The user's id in the users table is passed on as c.var.userId.
  */
-export const requireAuth = createMiddleware<{ Bindings: Env; Variables: { sub: string } }>(async (c, next) => {
+export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     const payload = await verify(c.req.header("authorization"), c.env);
     if (!payload?.sub) return c.json({ error: "unauthorized" }, 401);
-    c.set("sub", payload.sub);
+    c.set("userId", await userIdFor(payload.sub, c.env.DB));
     await next();
 });
+
+/**
+ * The id of the user with this Auth0 id, adding the user on their first request.
+ * Sign-ups are closed in Auth0, so only users added there get a valid token and reach this.
+ */
+async function userIdFor(sub: string, db: D1Database): Promise<number> {
+    // DO UPDATE rather than DO NOTHING, so RETURNING gives the existing row too.
+    const user = await db
+        .prepare(`
+            INSERT INTO users (auth0_sub) VALUES (?)
+            ON CONFLICT (auth0_sub) DO UPDATE SET auth0_sub = excluded.auth0_sub
+            RETURNING id
+        `)
+        .bind(sub)
+        .first<{ id: number }>();
+    if (!user) throw new Error("userIdFor: the users upsert returned no row");
+    return user.id;
+}
 
 /** The claims of the token in "Bearer <token>", or null when there is none or it is not valid for this API. */
 async function verify(header: string | undefined, env: Env): Promise<JWTPayload | null> {

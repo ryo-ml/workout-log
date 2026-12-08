@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
+import type { AppEnv } from "../auth.ts";
 import { createExerciseSchema, idParamSchema, updateExerciseSchema } from "../schemas.ts";
 
-const router = new Hono<{ Bindings: Env }>();
+const router = new Hono<AppEnv>();
 
 type ExerciseWithLast = {
     id: number;
@@ -31,10 +32,12 @@ router.get("/", async (c) => {
                     ) AS row_number
                 FROM sets
                 JOIN sessions ON sessions.id = sets.session_id
-                WHERE sessions.deleted_at IS NULL
+                WHERE sessions.user_id = ? AND sessions.deleted_at IS NULL
             ) AS last ON last.exercise_id = exercises.id AND last.row_number = 1
+            WHERE exercises.user_id = ?
             ORDER BY exercises.id
         `)
+        .bind(c.var.userId, c.var.userId)
         .all<ExerciseWithLast>();
     return c.json(results.map(({ last_weight, last_reps, ...exercise }) => ({
         ...exercise,
@@ -45,8 +48,8 @@ router.get("/", async (c) => {
 router.post("/", zValidator("json", createExerciseSchema), async (c) => {
     const { name, category, weight_step } = c.req.valid("json");
     const row = await c.env.DB
-        .prepare("INSERT INTO exercises (name, category, weight_step) VALUES (?, ?, ?) RETURNING *")
-        .bind(name, category, weight_step)
+        .prepare("INSERT INTO exercises (user_id, name, category, weight_step) VALUES (?, ?, ?, ?) RETURNING *")
+        .bind(c.var.userId, name, category, weight_step)
         .first();
     return c.json(row, 201);
 });
@@ -64,10 +67,10 @@ router.patch(
                 SET name = COALESCE(?, name),
                     category = COALESCE(?, category),
                     weight_step = COALESCE(?, weight_step)
-                WHERE id = ?
+                WHERE id = ? AND user_id = ?
                 RETURNING *
             `)
-            .bind(name ?? null, category ?? null, weight_step ?? null, id)
+            .bind(name ?? null, category ?? null, weight_step ?? null, id, c.var.userId)
             .first();
         if (!row) {
             return c.json({ error: "exercise not found" }, 404);
@@ -78,6 +81,16 @@ router.patch(
 
 router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
+    // Checked before whether it is used, so another user's exercise gives 404 and not 409,
+    // which would tell that it exists.
+    const exercise = await c.env.DB
+        .prepare("SELECT 1 FROM exercises WHERE id = ? AND user_id = ?")
+        .bind(id, c.var.userId)
+        .first();
+    if (!exercise) {
+        return c.json({ error: "exercise not found" }, 404);
+    }
+
     // Sets of sessions in the trash count too, so that those sessions can still be restored.
     const isUsed = await c.env.DB
         .prepare("SELECT 1 FROM sets WHERE exercise_id = ? LIMIT 1")
@@ -87,21 +100,18 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
         return c.json({ error: "exercise is used by sets, including sets of sessions in the trash" }, 409);
     }
 
-    const { meta } = await c.env.DB
-        .prepare("DELETE FROM exercises WHERE id = ?")
-        .bind(id)
+    await c.env.DB
+        .prepare("DELETE FROM exercises WHERE id = ? AND user_id = ?")
+        .bind(id, c.var.userId)
         .run();
-    if (meta.changes === 0) {
-        return c.json({ error: "exercise not found" }, 404);
-    }
     return c.body(null, 204);
 });
 
 router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const exercise = await c.env.DB
-        .prepare("SELECT 1 FROM exercises WHERE id = ?")
-        .bind(id)
+        .prepare("SELECT 1 FROM exercises WHERE id = ? AND user_id = ?")
+        .bind(id, c.var.userId)
         .first();
     if (!exercise) {
         return c.json({ error: "exercise not found" }, 404);
@@ -114,10 +124,10 @@ router.get("/:id/sets", zValidator("param", idParamSchema), async (c) => {
             SELECT sets.*, sessions.day
             FROM sets
             JOIN sessions ON sessions.id = sets.session_id
-            WHERE sets.exercise_id = ? AND sessions.deleted_at IS NULL
+            WHERE sets.exercise_id = ? AND sessions.user_id = ? AND sessions.deleted_at IS NULL
             ORDER BY sessions.day DESC, sessions.id DESC, sets.position
         `)
-        .bind(id)
+        .bind(id, c.var.userId)
         .all();
     return c.json(results);
 });

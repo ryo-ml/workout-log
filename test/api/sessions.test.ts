@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
-import { TRASHED_AT, insertExercise, insertSession, insertSet, send, sendJson } from "./helpers.ts";
+import { TEST_SUB, TRASHED_AT, insertExercise, insertSession, insertSet, send, sendJson, userIdOf } from "./helpers.ts";
 
 describe("GET /api/sessions", () => {
     it("returns an empty array when there are no sessions", async () => {
@@ -65,7 +65,7 @@ describe("POST /api/sessions", () => {
         const { id } = (await res.json()) as { id: number };
 
         const row = await env.DB.prepare("SELECT * FROM sessions WHERE id = ?").bind(id).first();
-        expect(row).toEqual({ id, day: "2026-12-04", notes: null, category: "legs", deleted_at: null });
+        expect(row).toEqual({ id, user_id: await userIdOf(TEST_SUB), day: "2026-12-04", notes: null, category: "legs", deleted_at: null });
     });
 
     it("stores notes as null when notes are not sent", async () => {

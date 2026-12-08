@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
+import type { AppEnv } from "../auth.ts";
 import { idParamSchema, updateSetSchema } from "../schemas.ts";
 
-const router = new Hono<{ Bindings: Env }>();
+const router = new Hono<AppEnv>();
 
 // Positions are moved out of the way by this offset while shifting, because UNIQUE(session_id, position)
 // is checked row by row during an UPDATE. It must stay far above the number of sets in a session.
@@ -47,18 +48,19 @@ router.patch(
                 SELECT sets.session_id, sets.position
                 FROM sets
                 JOIN sessions ON sessions.id = sets.session_id
-                WHERE sets.id = ? AND sessions.deleted_at IS NULL
+                WHERE sets.id = ? AND sessions.user_id = ? AND sessions.deleted_at IS NULL
             `)
-            .bind(id)
+            .bind(id, c.var.userId)
             .first<{ session_id: number; position: number }>();
         if (!current) {
             return c.json({ error: "set not found" }, 404);
         }
 
         if (exercise_id !== undefined) {
+            // Only the user's own exercises: another user's counts as not existing.
             const exercise = await c.env.DB
-                .prepare("SELECT 1 FROM exercises WHERE id = ?")
-                .bind(exercise_id)
+                .prepare("SELECT 1 FROM exercises WHERE id = ? AND user_id = ?")
+                .bind(exercise_id, c.var.userId)
                 .first();
             if (!exercise) {
                 return c.json({ error: "exercise not found" }, 400);
@@ -108,9 +110,9 @@ router.delete("/:id", zValidator("param", idParamSchema), async (c) => {
             SELECT sets.session_id, sets.position
             FROM sets
             JOIN sessions ON sessions.id = sets.session_id
-            WHERE sets.id = ? AND sessions.deleted_at IS NULL
+            WHERE sets.id = ? AND sessions.user_id = ? AND sessions.deleted_at IS NULL
         `)
-        .bind(id)
+        .bind(id, c.var.userId)
         .first<{ session_id: number; position: number }>();
     if (!current) {
         return c.json({ error: "set not found" }, 404);
